@@ -1,0 +1,220 @@
+import React, { useState } from 'react';
+import { ShieldCheck, Fingerprint, Sparkles, ChevronDown, ChevronUp, Play, BookOpen, Layers, CheckCircle2 } from 'lucide-react';
+
+interface HasherIntroProps {
+  onStartDemo: (tab: 'hasher' | 'tamper' | 'batch') => void;
+}
+
+export const HasherIntro: React.FC<HasherIntroProps> = ({ onStartDemo }) => {
+  const [expanded, setExpanded] = useState<boolean>(true);
+
+  return (
+    <div
+      className="glass-panel"
+      style={{
+        padding: '24px',
+        marginBottom: '28px',
+        background: 'linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(17, 24, 39, 0.85))',
+        border: '1px solid rgba(6, 182, 212, 0.25)',
+        boxShadow: '0 12px 32px rgba(0, 0, 0, 0.3)',
+      }}
+    >
+      {/* Header Bar */}
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          cursor: 'pointer',
+          userSelect: 'none',
+        }}
+        onClick={() => setExpanded(!expanded)}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div
+            style={{
+              padding: '10px',
+              borderRadius: '12px',
+              background: 'rgba(6, 182, 212, 0.15)',
+              border: '1px solid rgba(6, 182, 212, 0.3)',
+              color: 'var(--accent-cyan)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <BookOpen size={24} />
+          </div>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <h2 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'white' }}>
+                Welcome to File Integrity Studio
+              </h2>
+              <span className="badge badge-info" style={{ fontSize: '0.75rem' }}>
+                Beginner Friendly Guide
+              </span>
+            </div>
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+              What is a cryptographic hash, why does file integrity matter, and how do you use this app?
+            </p>
+          </div>
+        </div>
+
+        <button
+          className="btn btn-secondary"
+          style={{ padding: '6px 12px', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '6px' }}
+        >
+          {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          {expanded ? 'Collapse Guide' : 'Learn Hashing Basics'}
+        </button>
+      </div>
+
+      {/* Expanded Educational Content */}
+      {expanded && (
+        <div style={{ marginTop: '24px', borderTop: '1px solid var(--border-color)', paddingTop: '20px' }}>
+          {/* 3 Core Explanation Cards */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+              gap: '20px',
+              marginBottom: '24px',
+            }}
+          >
+            {/* Concept 1: Digital Fingerprint */}
+            <div
+              style={{
+                background: 'rgba(15, 23, 42, 0.6)',
+                padding: '20px',
+                borderRadius: '12px',
+                border: '1px solid var(--border-color)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
+                <Fingerprint size={20} color="var(--accent-cyan)" />
+                <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'white' }}>1. What is a File Hash?</h3>
+              </div>
+              <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: '1.5' }}>
+                A <strong>cryptographic hash</strong> (like MD5 or SHA-256) is a fixed-length string of characters generated mathematically from a file's contents. Think of it as a <strong>unique digital fingerprint</strong>: no matter how big a file is, its hash will always be exact.
+              </p>
+            </div>
+
+            {/* Concept 2: Why Check Integrity */}
+            <div
+              style={{
+                background: 'rgba(15, 23, 42, 0.6)',
+                padding: '20px',
+                borderRadius: '12px',
+                border: '1px solid var(--border-color)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
+                <ShieldCheck size={20} color="var(--accent-emerald)" />
+                <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'white' }}>2. Why Check Integrity?</h3>
+              </div>
+              <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: '1.5' }}>
+                When downloading software, OS images, or documents, files can get corrupted by bad Wi-Fi or intentionally tampered with by malware. Comparing the downloaded file's hash against the developer's official hash proves <strong>100% authenticity</strong>.
+              </p>
+            </div>
+
+            {/* Concept 3: MD5 vs SHA */}
+            <div
+              style={{
+                background: 'rgba(15, 23, 42, 0.6)',
+                padding: '20px',
+                borderRadius: '12px',
+                border: '1px solid var(--border-color)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
+                <Layers size={20} color="var(--accent-purple)" />
+                <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'white' }}>3. MD5 vs. SHA-256</h3>
+              </div>
+              <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: '1.5' }}>
+                <strong>MD5</strong> (32 chars) is legacy and super fast, ideal for checking accidental file errors. <strong>SHA-256</strong> (64 chars) is the modern gold standard used worldwide for security, SSL certificates, and software distribution.
+              </p>
+            </div>
+          </div>
+
+          {/* How To Use Steps Banner */}
+          <div
+            style={{
+              background: 'rgba(6, 182, 212, 0.06)',
+              border: '1px solid rgba(6, 182, 212, 0.25)',
+              borderRadius: '12px',
+              padding: '20px',
+              marginBottom: '20px',
+            }}
+          >
+            <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--accent-cyan)', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Sparkles size={16} /> How to Use This Studio in 3 Easy Steps:
+            </h3>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+                <span style={{ background: 'var(--accent-cyan)', color: '#090d16', fontWeight: 800, width: '24px', height: '24px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.8rem', flexShrink: 0 }}>
+                  1
+                </span>
+                <div>
+                  <div style={{ fontWeight: 600, color: 'white', fontSize: '0.85rem' }}>Upload or Drop a File</div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                    Drop any document, zip, image, or ISO file into the <strong>File Hasher</strong>. Your browser computes hashes locally in seconds.
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+                <span style={{ background: 'var(--accent-cyan)', color: '#090d16', fontWeight: 800, width: '24px', height: '24px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.8rem', flexShrink: 0 }}>
+                  2
+                </span>
+                <div>
+                  <div style={{ fontWeight: 600, color: 'white', fontSize: '0.85rem' }}>Paste Official Checksum</div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                    Copy the expected hash from the website or developer download page and paste it in the verification field.
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+                <span style={{ background: 'var(--accent-cyan)', color: '#090d16', fontWeight: 800, width: '24px', height: '24px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.8rem', flexShrink: 0 }}>
+                  3
+                </span>
+                <div>
+                  <div style={{ fontWeight: 600, color: 'white', fontSize: '0.85rem' }}>Instant Result Confirmation</div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                    A green <strong>VERIFIED MATCH ✅</strong> banner guarantees the file is untouched. Red indicates corruption or modification.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Quick Action Shortcuts */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+              <CheckCircle2 size={16} color="var(--accent-emerald)" />
+              <span>100% Privacy Protected: Files never leave your device (processed locally in WebAssembly/JS).</span>
+            </div>
+
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <button
+                className="btn btn-primary"
+                onClick={() => onStartDemo('hasher')}
+                style={{ fontSize: '0.825rem', padding: '8px 14px' }}
+              >
+                <Play size={14} /> Try File Checksum Demo
+              </button>
+              <button
+                className="btn btn-secondary"
+                onClick={() => onStartDemo('tamper')}
+                style={{ fontSize: '0.825rem', padding: '8px 14px' }}
+              >
+                ⚡ Test Tamper Simulator
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
