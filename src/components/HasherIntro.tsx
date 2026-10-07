@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { ShieldCheck, Fingerprint, Sparkles, ChevronDown, ChevronUp, Play, BookOpen, Layers, CheckCircle2 } from 'lucide-react';
+import { ShieldCheck, Fingerprint, Sparkles, ChevronDown, ChevronUp, Play, BookOpen, Layers, CheckCircle2, KeyRound } from 'lucide-react';
 
 interface HasherIntroProps {
-  onStartDemo: (tab: 'hasher' | 'tamper' | 'batch') => void;
+  onStartDemo: (tab: 'hasher' | 'tamper' | 'batch' | 'encrypt') => void;
 }
 
 export const HasherIntro: React.FC<HasherIntroProps> = ({ onStartDemo }) => {
@@ -134,6 +134,28 @@ export const HasherIntro: React.FC<HasherIntroProps> = ({ onStartDemo }) => {
                 <strong>MD5</strong> (32 chars) is legacy and super fast, ideal for checking accidental file errors. <strong>SHA-256</strong> (64 chars) is the modern gold standard used worldwide for security, SSL certificates, and software distribution.
               </p>
             </div>
+
+            {/* Concept 4: Hash vs Encryption */}
+            <div
+              style={{
+                background: 'rgba(15, 23, 42, 0.6)',
+                padding: '20px',
+                borderRadius: '12px',
+                border: '1px solid rgba(168, 85, 247, 0.3)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
+                <KeyRound size={20} color="var(--accent-purple)" />
+                <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'white' }}>4. Hashing vs. Encryption</h3>
+              </div>
+              <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: '1.5' }}>
+                These are often confused, but they solve different problems. <strong>Hashing is one-way</strong>: you can
+                never turn a hash back into the original file, and it needs no key — it only proves a file is
+                unchanged. <strong>Encryption is two-way</strong>: it needs a password/key, and anyone holding that key
+                can decrypt the ciphertext back into the exact original data — it hides content rather than verifying
+                it. Try the <strong>Encryption Demo</strong> tab to see both side by side.
+              </p>
+            </div>
           </div>
 
           {/* How To Use Steps Banner */}
@@ -210,6 +232,13 @@ export const HasherIntro: React.FC<HasherIntroProps> = ({ onStartDemo }) => {
                 style={{ fontSize: '0.825rem', padding: '8px 14px' }}
               >
                 ⚡ Test Tamper Simulator
+              </button>
+              <button
+                className="btn btn-secondary"
+                onClick={() => onStartDemo('encrypt')}
+                style={{ fontSize: '0.825rem', padding: '8px 14px' }}
+              >
+                <KeyRound size={14} /> Try Encryption Demo
               </button>
             </div>
           </div>

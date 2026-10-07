@@ -1,14 +1,15 @@
 import { useState } from 'react';
-import { Shield, FileCheck, Zap, Award, Terminal, Lock } from 'lucide-react';
+import { Shield, FileCheck, Zap, Award, Terminal, Lock, KeyRound } from 'lucide-react';
 import { HasherIntro } from './components/HasherIntro';
 import { FileHasher } from './components/FileHasher';
 import { TamperSandbox } from './components/TamperSandbox';
 import { BatchVerifier } from './components/BatchVerifier';
 import { AlgorithmComparison } from './components/AlgorithmComparison';
 import { TerminalGuide } from './components/TerminalGuide';
+import { EncryptionSandbox } from './components/EncryptionSandbox';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'hasher' | 'tamper' | 'batch' | 'compare' | 'terminal'>('hasher');
+  const [activeTab, setActiveTab] = useState<'hasher' | 'tamper' | 'batch' | 'compare' | 'terminal' | 'encrypt'>('hasher');
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -93,6 +94,12 @@ export default function App() {
           >
             <Terminal size={18} /> CLI & Code Guide
           </button>
+          <button
+            className={`tab-btn ${activeTab === 'encrypt' ? 'active' : ''}`}
+            onClick={() => setActiveTab('encrypt')}
+          >
+            <KeyRound size={18} /> Encryption Demo
+          </button>
         </nav>
 
         {/* Tab Views */}
@@ -101,6 +108,7 @@ export default function App() {
         {activeTab === 'batch' && <BatchVerifier />}
         {activeTab === 'compare' && <AlgorithmComparison />}
         {activeTab === 'terminal' && <TerminalGuide />}
+        {activeTab === 'encrypt' && <EncryptionSandbox />}
       </main>
 
       {/* Footer */}
