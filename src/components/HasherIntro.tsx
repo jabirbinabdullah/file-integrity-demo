@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ShieldCheck, Fingerprint, Sparkles, ChevronDown, ChevronUp, Play, BookOpen, Layers, CheckCircle2, KeyRound } from 'lucide-react';
+import { HashFlowAnimation } from './HashFlowAnimation';
 
 interface HasherIntroProps {
   onStartDemo: (tab: 'hasher' | 'tamper' | 'batch' | 'encrypt') => void;
@@ -157,6 +158,9 @@ export const HasherIntro: React.FC<HasherIntroProps> = ({ onStartDemo }) => {
               </p>
             </div>
           </div>
+
+          {/* Simplest possible animation of the hashing process */}
+          <HashFlowAnimation />
 
           {/* How To Use Steps Banner */}
           <div
