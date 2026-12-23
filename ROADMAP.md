@@ -13,6 +13,7 @@ Aplikasi ini mendukung perkuliahan **Keamanan Komputer**, khususnya **Forensik D
 | MD5 vs SHA Matrix | Tabel perbandingan | Pemilihan algoritma |
 | CLI & Code Guide, `scripts/` | Perintah lintas platform, skrip Python dan Bash | Verifikasi di luar browser |
 | Encryption Demo | AES-256-GCM dengan PBKDF2 | Kerahasiaan dan deteksi perubahan |
+| File Type Inspector | *Magic number*, hex, dan peringatan nama file | Identifikasi file yang menyamar |
 
 Pada saat roadmap disusun, `npm run build` berhasil, `npm run lint` menghasilkan satu peringatan (`BatchVerifier.tsx`), dan belum ada pengujian otomatis maupun CI. Setelahnya Vitest dan satu tes hash ditambahkan; CI belum ada.
 
@@ -106,6 +107,7 @@ Ditemukan saat review A3. Dikerjakan ketika target hosting sudah ditentukan.
 ## Tahap 1: Analisis file dan kelemahan algoritma
 
 ### B2. Magic number dan penampil hex
+_Status: selesai. Lembar praktikum: [P2](docs/praktikum/P2-file-menyamar.md)._
 - Tampilkan byte awal file dalam hex dan ASCII.
 - Kenali tipe file dari *signature* (misalnya PDF, PNG, JPEG, ZIP, EXE).
 - Beri peringatan jika ekstensi tidak sesuai dengan isi.

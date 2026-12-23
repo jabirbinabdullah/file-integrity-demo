@@ -20,6 +20,7 @@ When downloading software releases, operating system ISOs, or sensitive financia
 - **Identicon Fingerprints**: Render unique 5x5 visual color patterns from hash output bytes as a visual aid; it is not a substitute for comparing the full hash.
 - **Tamper Simulation & Avalanche Effect**: Interactive real-time editor demonstrating how modifying even 1 letter flips ~50% of hash output bits.
 - **Batch Manifest Inspector**: Verify loaded files, matched by name, against `SHA256SUMS` or `checksums.txt` files.
+- **File Type Inspector**: Compare a file's extension with the signature in its first 4 KB and view it as hex and ASCII. A signature is a clue, not proof. Lab sheet: [P2](docs/praktikum/P2-file-menyamar.md).
 - **CLI Toolkit**: Standalone Python and Bash scripts included for command-line usage.
 
 ---
