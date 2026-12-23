@@ -67,6 +67,14 @@ Didahulukan karena mahasiswa mengandalkan hasil yang ditampilkan aplikasi.
 
 **Selesai jika:** file 4 GB dapat di-hash tanpa dimuat utuh ke memori, dan hasilnya sama dengan `sha256sum`.
 
+### A4. Hasil Batch Verifier tidak menyesatkan untuk forensik
+Ditemukan saat review D4.
+- File yang gagal dibaca tampil sebagai **ERROR**, bukan MISMATCH.
+- Spasi di dalam nama file pada manifest dipertahankan (saat ini spasi ganda digabung).
+- Pencocokan nama file membedakan huruf besar dan kecil.
+
+**Selesai jika:** ketiga kasus diuji, dan file yang tidak dapat diperiksa tidak pernah dilaporkan berubah.
+
 ## Tahap 1: Analisis file dan kelemahan algoritma
 
 ### B2. Magic number dan penampil hex
@@ -124,7 +132,7 @@ Disusun bersamaan dengan tiap modul, lalu dirapikan di tahap ini. Setiap lembar 
 
 | Tahap | Item | Hasil |
 |---|---|---|
-| 0 | D4, A1, A2, A3 | Hasil aplikasi teruji dan penjelasannya tepat |
+| 0 | D4, A1, A2, A3, A4 | Hasil aplikasi teruji dan penjelasannya tepat |
 | 1 | B2, C1 | Analisis file dan kelemahan algoritma |
 | 2 | C2, B1 | Keaslian dan penanganan bukti |
 | 3 | D1, D2 | Paket praktikum dan latihan |

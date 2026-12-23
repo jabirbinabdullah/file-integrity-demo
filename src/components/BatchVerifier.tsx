@@ -1,18 +1,12 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { FileCheck, Upload, CheckCircle, XCircle, AlertCircle, Sparkles, Filter } from 'lucide-react';
-import { computeFileHashes } from '../utils/hashUtils';
+import { checkManifest, createLatestGuard, type ManifestItem } from '../utils/batchCheck';
 import { parseManifest } from '../utils/manifest';
-
-interface ManifestItem {
-  expectedHash: string;
-  filename: string;
-  actualHash?: string;
-  status: 'PASS' | 'FAIL' | 'MISSING';
-}
 
 const SAMPLE_MANIFEST = `4a1aaf6df66362bc05ca7c8b28d439d4e45459ab03e8bd6a2f9932eb84dd01eb  confidential_document.txt
 2605fb49ec024e24ec018fb0905b768311b207b81db7a4a0dd60fae4ff4f7c28  software_release_v1.0.tar.gz
-e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  empty_config.json`;
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  empty_config.json
+c80dfb778ddc7cffdb43e0a79e86340b8808476d2b940a1b25a1708e503a0829  server_config.ini`;
 
 export const BatchVerifier: React.FC = () => {
   const [manifestText, setManifestText] = useState<string>(SAMPLE_MANIFEST);
@@ -20,48 +14,14 @@ export const BatchVerifier: React.FC = () => {
   const [results, setResults] = useState<ManifestItem[]>([]);
   const [filter, setFilter] = useState<'ALL' | 'PASS' | 'FAIL' | 'MISSING'>('ALL');
 
-  const runBatchCheck = async (filesMap = uploadedFiles) => {
-    const manifestItems = parseManifest(manifestText);
-    const evaluated: ManifestItem[] = [];
+  const startRun = useRef(createLatestGuard()).current;
 
-    for (const item of manifestItems) {
-      const matchingFile = Object.values(filesMap).find(
-        (f) => f.name.toLowerCase() === item.filename.toLowerCase()
-      );
-
-      if (!matchingFile) {
-        evaluated.push({
-          expectedHash: item.expectedHash,
-          filename: item.filename,
-          status: 'MISSING',
-        });
-      } else {
-        try {
-          const hashes = await computeFileHashes(matchingFile);
-          let calculated = hashes.sha256;
-          if (item.expectedHash.length === 32) calculated = hashes.md5;
-          if (item.expectedHash.length === 40) calculated = hashes.sha1;
-          if (item.expectedHash.length === 128) calculated = hashes.sha512;
-
-          const match = calculated.toLowerCase() === item.expectedHash.toLowerCase();
-
-          evaluated.push({
-            expectedHash: item.expectedHash,
-            filename: item.filename,
-            actualHash: calculated,
-            status: match ? 'PASS' : 'FAIL',
-          });
-        } catch (e) {
-          evaluated.push({
-            expectedHash: item.expectedHash,
-            filename: item.filename,
-            status: 'FAIL',
-          });
-        }
-      }
-    }
-
-    setResults(evaluated);
+  // The manifest is passed in because state set in the same event is not visible yet.
+  const runBatchCheck = async (filesMap = uploadedFiles, text = manifestText) => {
+    const isLatest = startRun();
+    setResults([]);
+    const evaluated = await checkManifest(parseManifest(text), Object.values(filesMap));
+    if (isLatest()) setResults(evaluated);
   };
 
   const handleFileUpload = (files: FileList) => {
@@ -85,13 +45,22 @@ export const BatchVerifier: React.FC = () => {
       { type: "application/gzip" }
     );
 
-    const demoMap = {
+    const demoMap: { [filename: string]: File } = {
       "confidential_document.txt": file1,
       "software_release_v1.0.tar.gz": file2,
     };
 
+    // Demo FAIL case: the manifest holds the hash of "allow_root_login=no".
+    const file3 = new File(
+      ["server_port=443\nallow_root_login=yes\n"],
+      "server_config.ini",
+      { type: "text/plain" }
+    );
+    demoMap["server_config.ini"] = file3;
+
+    setManifestText(SAMPLE_MANIFEST);
     setUploadedFiles(demoMap);
-    await runBatchCheck(demoMap);
+    await runBatchCheck(demoMap, SAMPLE_MANIFEST);
   };
 
   const filteredResults = results.filter((r) => {
@@ -131,7 +100,7 @@ export const BatchVerifier: React.FC = () => {
               value={manifestText}
               onChange={(e) => {
                 setManifestText(e.target.value);
-                runBatchCheck();
+                runBatchCheck(uploadedFiles, e.target.value);
               }}
               placeholder="e.g. 4a1aaf6df6... confidential_document.txt"
               style={{
@@ -176,6 +145,8 @@ export const BatchVerifier: React.FC = () => {
                 style={{ display: 'none' }}
                 onChange={(e) => {
                   if (e.target.files) handleFileUpload(e.target.files);
+                  // Lets the same file be picked again after it was edited on disk.
+                  e.target.value = '';
                 }}
               />
               <Upload size={32} color="var(--accent-cyan)" style={{ marginBottom: '8px' }} />
