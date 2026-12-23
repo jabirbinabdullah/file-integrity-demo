@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Upload, Copy, Check, ShieldCheck, ShieldAlert, Sparkles } from 'lucide-react';
 import { computeFileHashes, computeStringHashes, isWeakAlgorithm, type HashResult } from '../utils/hashUtils';
 import { IdenticonView } from './IdenticonView';
@@ -11,18 +11,35 @@ export const FileHasher: React.FC = () => {
   const [expectedHash, setExpectedHash] = useState<string>('');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  const currentRun = useRef<AbortController | null>(null);
 
-  const handleFileChange = async (selectedFile: File) => {
+  // Stops hashing when the tab is closed or switched.
+  useEffect(() => () => currentRun.current?.abort(), []);
+
+  /** Returns false when a newer file replaced this one, or hashing failed. */
+  const handleFileChange = async (selectedFile: File): Promise<boolean> => {
+    currentRun.current?.abort();
+    const run = new AbortController();
+    currentRun.current = run;
+
     setFile(selectedFile);
+    setHashes(null); // never show the previous file's hashes under the new name
+    setError(null);
     setLoading(true);
     setProgress(0);
+
     try {
-      const res = await computeFileHashes(selectedFile, (p) => setProgress(p));
+      const res = await computeFileHashes(selectedFile, (p) => !run.signal.aborted && setProgress(p), run.signal);
+      if (run.signal.aborted) return false;
       setHashes(res);
-    } catch (err) {
-      console.error('Error calculating hashes', err);
-    } finally {
       setLoading(false);
+      return true;
+    } catch (err) {
+      if (run.signal.aborted) return false;
+      setError(`Could not hash this file: ${err instanceof Error ? err.message : String(err)}`);
+      setLoading(false);
+      return false;
     }
   };
 
@@ -30,11 +47,14 @@ export const FileHasher: React.FC = () => {
     const sampleText = `Software Release Package v2.4.0\nBuild Date: 2026-09-24\nSHA-256 Verified Binary Payload\n`;
     const sampleBlob = new Blob([sampleText], { type: 'text/plain' });
     const sampleFile = new File([sampleBlob], 'release-v2.4.0.txt', { type: 'text/plain' });
-    await handleFileChange(sampleFile);
-    
+
     // Also auto-set expected hash for seamless demo
-    const res = await computeStringHashes(sampleText);
-    setExpectedHash(res.sha256);
+    if (await handleFileChange(sampleFile)) {
+      const run = currentRun.current;
+      const res = await computeStringHashes(sampleText);
+      // Another file may have been picked meanwhile.
+      if (run === currentRun.current) setExpectedHash(res.sha256);
+    }
   };
 
   const copyToClipboard = (text: string, key: string) => {
@@ -97,6 +117,8 @@ export const FileHasher: React.FC = () => {
               if (e.target.files && e.target.files[0]) {
                 handleFileChange(e.target.files[0]);
               }
+              // Lets the same file be picked again after it was edited on disk.
+              e.target.value = '';
             }}
           />
           <Upload size={40} color="var(--accent-cyan)" style={{ margin: '0 auto 12px auto' }} />
@@ -109,6 +131,12 @@ export const FileHasher: React.FC = () => {
               : 'Supports all file formats (PDF, ISO, ZIP, EXE, images, videos)'}
           </p>
         </div>
+
+        {error && (
+          <div role="alert" style={{ marginTop: '16px', color: '#fb7185', fontSize: '0.85rem' }}>
+            {error}
+          </div>
+        )}
 
         {loading && (
           <div style={{ marginTop: '16px' }}>
