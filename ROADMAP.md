@@ -92,6 +92,7 @@ Ditemukan saat review D4.
 **Batasan:** algoritma ditebak dari panjang hash, sehingga manifest BLAKE2 atau SHA-3 tampil MISMATCH.
 
 ### A5. Tanda "tersalin" hanya muncul jika berhasil
+_Status: selesai._
 Ditemukan saat review A3.
 - Tunggu hasil penyalinan ke clipboard, dan tampilkan pesan jika gagal, agar pengguna tidak menempelkan hash lama.
 
