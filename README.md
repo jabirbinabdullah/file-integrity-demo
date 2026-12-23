@@ -21,6 +21,7 @@ When downloading software releases, operating system ISOs, or sensitive financia
 - **Tamper Simulation & Avalanche Effect**: Interactive real-time editor demonstrating how modifying even 1 letter flips ~50% of hash output bits.
 - **Batch Manifest Inspector**: Verify loaded files, matched by name, against `SHA256SUMS` or `checksums.txt` files.
 - **File Type Inspector**: Compare a file's extension with the signature in its first 4 KB and view it as hex and ASCII. A signature is a clue, not proof. Lab sheet: [P2](docs/praktikum/P2-file-menyamar.md).
+- **Collision Demo**: In the MD5 vs SHA Matrix tab, replay published MD5 and SHA-1 collisions or compare two of your own files. Lab sheet: [P3](docs/praktikum/P3-collision.md).
 - **CLI Toolkit**: Standalone Python and Bash scripts included for command-line usage.
 
 ---
