@@ -14,7 +14,7 @@ Aplikasi ini mendukung perkuliahan **Keamanan Komputer**, khususnya **Forensik D
 | CLI & Code Guide, `scripts/` | Perintah lintas platform, skrip Python dan Bash | Verifikasi di luar browser |
 | Encryption Demo | AES-256-GCM dengan PBKDF2 | Kerahasiaan dan deteksi perubahan |
 
-Pada saat roadmap disusun, `npm run build` berhasil, `npm run lint` menghasilkan satu peringatan (`BatchVerifier.tsx`), dan belum ada pengujian otomatis maupun CI.
+Pada saat roadmap disusun, `npm run build` berhasil, `npm run lint` menghasilkan satu peringatan (`BatchVerifier.tsx`), dan belum ada pengujian otomatis maupun CI. Setelahnya Vitest dan satu tes hash ditambahkan; CI belum ada.
 
 ## Prinsip
 
@@ -22,6 +22,19 @@ Pada saat roadmap disusun, `npm run build` berhasil, `npm run lint` menghasilkan
 - Data kasus untuk praktikum bersifat buatan, bukan data orang atau perkara nyata.
 - Fitur forensik adalah **simulasi pembelajaran**, bukan alat pembuktian hukum.
 - Setiap modul baru disertai lembar praktikum.
+
+## Cara kerja di setiap tahap
+
+Semua tahap mengikuti framework pengembangan dengan Claude Code yang dirinci di [`CLAUDE.md`](CLAUDE.md): setiap item dikerjakan sebagai satu atau beberapa tugas kecil dengan siklus **Plan → Build → Test → Review → Save**. Kode tidak diubah sebelum rencananya disetujui.
+
+| Tahap roadmap | Penerapan khusus |
+|---|---|
+| 0: Fondasi | `tester` memakai *test vector* terpublikasi; `security-reviewer` untuk A2 dan A3 |
+| 1: Analisis file | `security-reviewer` untuk B2 karena membaca file yang tidak tepercaya |
+| 2: Keaslian dan bukti | `security-reviewer` untuk C2 dan B1; review dengan Opus |
+| 3: Praktikum | Untuk D1, "Test" berarti setiap langkah lembar praktikum dicoba di aplikasi; D2 mengikuti siklus penuh |
+
+Tahap *Deploy* pada framework belum diterapkan karena target hosting belum ditentukan.
 
 ## Tahap 0: Fondasi yang dapat dipercaya
 
