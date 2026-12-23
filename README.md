@@ -15,7 +15,7 @@ An interactive, high-performance web application and CLI toolkit designed to dem
 When downloading software releases, operating system ISOs, or sensitive financial documents, ensuring that a file has not been altered, corrupted during download, or tampered with by malware is essential. A matching hash shows that the contents equal those the reference hash was made from; it shows authenticity only when the reference comes from a trusted source.
 
 **File Integrity Studio** provides:
-- **Instant Browser Hashing**: Calculate MD5, SHA-1, SHA-256, and SHA-512 digests locally using streaming Web Crypto API and SparkMD5.
+- **Instant Browser Hashing**: Calculate MD5, SHA-1, SHA-256, and SHA-512 digests locally in your browser. Files are hashed in chunks by `hash-wasm` in a Web Worker; typed text uses the Web Crypto API and SparkMD5.
 - **Expected Hash Verification**: Compare uploaded file hashes against publisher checksums with auto-normalizing match indicators (`MATCH ✅` vs `MISMATCH ❌`).
 - **Identicon Fingerprints**: Render unique 5x5 visual color patterns from hash output bytes as a visual aid; it is not a substitute for comparing the full hash.
 - **Tamper Simulation & Avalanche Effect**: Interactive real-time editor demonstrating how modifying even 1 letter flips ~50% of hash output bits.
@@ -103,16 +103,18 @@ chmod +x scripts/verify_integrity.sh
 │   │   ├── TerminalGuide.tsx    # Copyable CLI snippets for Linux, macOS, PowerShell, CMD, Python, Node
 │   │   └── IdenticonView.tsx    # Visual hash fingerprint renderer
 │   └── utils/
-│       └── hashUtils.ts         # Hashing functions, chunked reader, Hamming distance calculator
+│       └── hashUtils.ts         # Text hashing, file hashing worker control, Hamming distance calculator
 ```
 
 ---
 
 ## 🔒 Privacy & Security Model
 
-- **100% Client-Side Hashing**: Files dropped into the application are read strictly inside browser memory using JavaScript `FileReader` and `ArrayBuffer` APIs. **No file data is uploaded to any server or external API.**
-- **High-Performance Chunking**: Files are read in 2MB chunks, allowing processing of large ISO images or video archives without freezing the browser thread.
-- **Web Crypto API**: SHA-1, SHA-256, and SHA-512 utilize hardware-accelerated native browser cryptography via `crypto.subtle.digest`.
+- **100% Client-Side Hashing**: Files dropped into the application are read only inside your browser. **No file data is uploaded to any server or external API.**
+- **Chunked Hashing**: Files are read in 2 MB chunks inside a Web Worker (`hash-wasm`), so a file is never loaded whole and the page stays responsive.
+- **File Size Limit**: Up to **200 MB** per file. Larger files are not blocked, but are outside the supported and tested range.
+- **Evidence Handling**: A file must not change while it is being hashed. For forensic work, access the original read-only (for example through a write blocker), hash it at acquisition, and confirm the working copy has the same hash before analysing it. Only Chromium has been tested.
+- **Web Crypto API**: Used for typed-text hashing (SHA family) and the AES-256-GCM encryption demo.
 
 ---
 

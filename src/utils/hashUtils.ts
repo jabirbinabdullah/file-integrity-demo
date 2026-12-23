@@ -1,4 +1,5 @@
 import SparkMD5 from 'spark-md5';
+import type { WorkerReply } from './hash.worker';
 
 export interface HashResult {
   md5: string;
@@ -38,49 +39,40 @@ export async function computeStringHashes(text: string): Promise<HashResult> {
 }
 
 /**
- * Computes hashes for a File object using chunked reading for performance
+ * Computes hashes for a File in a Web Worker, reading it chunk by chunk.
+ * Aborting the signal stops the worker and rejects with an AbortError.
  */
 export async function computeFileHashes(
   file: File,
-  onProgress?: (percentage: number) => void
+  onProgress?: (percentage: number) => void,
+  signal?: AbortSignal
 ): Promise<HashResult> {
-  const chunkSize = 2 * 1024 * 1024; // 2MB chunks
-  const chunks = Math.ceil(file.size / chunkSize);
-  const spark = new SparkMD5.ArrayBuffer();
-
-  let offset = 0;
-  const arrayBuffers: ArrayBuffer[] = [];
-
-  for (let i = 0; i < chunks; i++) {
-    const slice = file.slice(offset, offset + chunkSize);
-    const buffer = await slice.arrayBuffer();
-    spark.append(buffer);
-    arrayBuffers.push(buffer);
-    offset += chunkSize;
-
-    if (onProgress) {
-      onProgress(Math.round(((i + 1) / chunks) * 100));
-    }
+  signal?.throwIfAborted();
+  // Node (tests) has no Worker. Browsers always take the worker path below.
+  if (typeof Worker === 'undefined') {
+    const { hashFileInChunks } = await import('./fileHash');
+    return hashFileInChunks(file, onProgress, signal);
   }
 
-  const md5 = spark.end();
-
-  // Combine array buffers for Web Crypto API (if file is reasonably sized)
-  // Or process in chunks if Web Crypto streaming becomes available
-  const fullBuffer = await file.arrayBuffer();
-
-  const [sha1Buffer, sha256Buffer, sha512Buffer] = await Promise.all([
-    crypto.subtle.digest('SHA-1', fullBuffer),
-    crypto.subtle.digest('SHA-256', fullBuffer),
-    crypto.subtle.digest('SHA-512', fullBuffer),
-  ]);
-
-  return {
-    md5,
-    sha1: bufToHex(sha1Buffer),
-    sha256: bufToHex(sha256Buffer),
-    sha512: bufToHex(sha512Buffer),
-  };
+  const worker = new Worker(new URL('./hash.worker.ts', import.meta.url), { type: 'module' });
+  let onAbort = () => {};
+  try {
+    return await new Promise<HashResult>((resolve, reject) => {
+      onAbort = () => reject(signal?.reason);
+      signal?.addEventListener('abort', onAbort, { once: true });
+      worker.onmessage = ({ data }: MessageEvent<WorkerReply>) => {
+        if (data.type === 'progress') onProgress?.(data.percentage);
+        else if (data.type === 'done') resolve(data.hashes);
+        else reject(new Error(data.message));
+      };
+      worker.onerror = (event) => reject(new Error(event.message || 'The hashing worker failed'));
+      worker.onmessageerror = () => reject(new Error('The hashing worker sent an unreadable message'));
+      worker.postMessage(file);
+    });
+  } finally {
+    signal?.removeEventListener('abort', onAbort);
+    worker.terminate();
+  }
 }
 
 /**

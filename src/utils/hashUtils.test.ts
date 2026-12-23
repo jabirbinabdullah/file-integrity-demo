@@ -63,7 +63,7 @@ describe('computeFileHashes', () => {
     const result = await computeFileHashes(new File([data], 'big.bin'), (p) => progress.push(p));
 
     expect(result).toEqual(nodeDigests(data));
-    expect(progress).toEqual([33, 67, 100]);
+    expect(progress).toEqual([49, 99, 100]);
   });
 });
 
