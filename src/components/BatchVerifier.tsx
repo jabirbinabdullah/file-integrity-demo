@@ -1,7 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { FileCheck, Upload, CheckCircle, XCircle, AlertCircle, Sparkles, Filter } from 'lucide-react';
-import { addFiles, checkManifest, createLatestGuard, findUnlisted, type ManifestItem } from '../utils/batchCheck';
-import { isWeakAlgorithm } from '../utils/hashUtils';
+import { addFiles, checkManifest, findUnlisted, type ManifestItem } from '../utils/batchCheck';
+import { computeFileHashes, isWeakAlgorithm } from '../utils/hashUtils';
 import { findSkippedLines, findSpacedNames, parseManifest } from '../utils/manifest';
 
 const SAMPLE_MANIFEST = `4a1aaf6df66362bc05ca7c8b28d439d4e45459ab03e8bd6a2f9932eb84dd01eb  confidential_document.txt
@@ -17,17 +17,31 @@ export const BatchVerifier: React.FC = () => {
   const [checking, setChecking] = useState<boolean>(false);
   const [filter, setFilter] = useState<'ALL' | ManifestItem['status']>('ALL');
 
-  const startRun = useRef(createLatestGuard()).current;
+  const currentRun = useRef<AbortController | null>(null);
+
+  // Stops hashing when the tab is closed or switched.
+  useEffect(() => () => currentRun.current?.abort(), []);
+
+  /** Cancels the running check and returns the controller for the next one. */
+  const cancelRun = () => {
+    currentRun.current?.abort();
+    return (currentRun.current = new AbortController());
+  };
 
   // The manifest is passed in because state set in the same event is not visible yet.
-  const runBatchCheck = async (filesMap = uploadedFiles, text = manifestText) => {
-    const isLatest = startRun();
-    setResults([]);
+  const runBatchCheck = async (filesMap = uploadedFiles, text = manifestText, delayMs = 0) => {
+    const { signal } = cancelRun();
+    setResults([]); // old results must not stay next to a newer manifest
     setChecking(true);
-    const evaluated = await checkManifest(parseManifest(text), [...filesMap.values()]);
-    if (!isLatest()) return;
-    setResults(evaluated);
-    setChecking(false);
+    try {
+      // While typing, wait for a pause before reading the files again.
+      if (delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs));
+      const evaluated = await checkManifest(parseManifest(text), [...filesMap.values()], computeFileHashes, signal);
+      setResults(evaluated);
+      setChecking(false);
+    } catch (error) {
+      if (!signal.aborted) throw error;
+    }
   };
 
   const handleFileUpload = (incoming: FileList) => {
@@ -39,7 +53,7 @@ export const BatchVerifier: React.FC = () => {
   };
 
   const clearFiles = () => {
-    startRun(); // drops any check still running
+    cancelRun();
     setUploadedFiles(new Map());
     setReplacedNames([]);
     setResults([]);
@@ -121,7 +135,7 @@ export const BatchVerifier: React.FC = () => {
               value={manifestText}
               onChange={(e) => {
                 setManifestText(e.target.value);
-                runBatchCheck(uploadedFiles, e.target.value);
+                runBatchCheck(uploadedFiles, e.target.value, 300);
               }}
               placeholder="e.g. 4a1aaf6df6... confidential_document.txt"
               style={{
@@ -177,7 +191,7 @@ export const BatchVerifier: React.FC = () => {
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '4px' }}>
                 {uploadedFiles.size > 0
                   ? `${uploadedFiles.size} files loaded`
-                  : 'Select files matching the manifest'}
+                  : 'Select files matching the manifest (up to 200 MB each)'}
               </div>
             </div>
             {uploadedFiles.size > 0 && (

@@ -3,7 +3,6 @@ import batchVerifierSource from '../components/BatchVerifier.tsx?raw';
 import {
   addFiles,
   checkManifest,
-  createLatestGuard,
   findUnlisted,
   type ManifestItem,
 } from './batchCheck';
@@ -316,53 +315,6 @@ describe('findUnlisted', () => {
   });
 });
 
-describe('createLatestGuard', () => {
-  it('keeps only the newest run valid', () => {
-    const startRun = createLatestGuard();
-    const first = startRun();
-    expect(first()).toBe(true);
-
-    const second = startRun();
-    expect(first()).toBe(false);
-    expect(second()).toBe(true);
-  });
-
-  it('keeps separate guards independent', () => {
-    const first = createLatestGuard()();
-    createLatestGuard()();
-    expect(first()).toBe(true);
-  });
-
-  it('drops the result of an older run that finishes last', async () => {
-    const startRun = createLatestGuard();
-    let shown: ManifestItem[] = [];
-    let releaseOld = () => {};
-    const oldGate = new Promise<void>((resolve) => (releaseOld = resolve));
-
-    // Same pattern as runBatchCheck in BatchVerifier.tsx.
-    const run = async (filename: string, wait: Promise<void>) => {
-      const isLatest = startRun();
-      const evaluated = await checkManifest(
-        [entry(ABC.sha256, filename)],
-        [abcFile(filename)],
-        async () => {
-          await wait;
-          return ABC;
-        },
-      );
-      if (isLatest()) shown = evaluated;
-    };
-
-    const older = run('old.txt', oldGate);
-    const newer = run('new.txt', Promise.resolve());
-    await newer;
-    releaseOld();
-    await older;
-
-    expect(shown.map((r) => r.filename)).toEqual(['new.txt']);
-  });
-});
-
 describe('BatchVerifier demo data', () => {
   // Reads the manifest and file contents from the component source, so the test
   // follows the real demo without exporting anything from application code.
@@ -402,5 +354,211 @@ describe('BatchVerifier demo data', () => {
       // printf 'server_port=443\nallow_root_login=no\n' (the unmodified config)
       'c80dfb778ddc7cffdb43e0a79e86340b8808476d2b940a1b25a1708e503a0829',
     ]);
+  });
+});
+
+/** A hash function that records each call and always answers with the "abc" digests. */
+const recordingHash = () => {
+  const calls: string[] = [];
+  const hashFile = async (file: File): Promise<HashResult> => {
+    calls.push(file.name);
+    return ABC;
+  };
+  return { calls, hashFile };
+};
+
+describe('checkManifest hashes each file once per run', () => {
+  const lines = [
+    entry(ABC.md5, 'a.txt'),
+    entry(ABC.sha1, 'a.txt'),
+    entry(EMPTY_SHA256, 'a.txt'),
+    entry(ABC.sha256, 'b.txt'),
+    entry(ABC.sha512, 'a.txt'),
+    entry(ABC.sha256.toUpperCase(), 'a.txt'),
+  ];
+  const expected = [
+    ['a.txt', 'PASS', 'MD5', ABC.md5],
+    ['a.txt', 'PASS', 'SHA-1', ABC.sha1],
+    ['a.txt', 'FAIL', 'SHA-256', ABC.sha256],
+    ['b.txt', 'PASS', 'SHA-256', ABC.sha256],
+    ['a.txt', 'PASS', 'SHA-512', ABC.sha512],
+    ['a.txt', 'PASS', 'SHA-256', ABC.sha256],
+  ];
+  const summary = (results: ManifestItem[]) =>
+    results.map((r) => [r.filename, r.status, r.algorithm, r.actualHash]);
+
+  it('gives every line its own status and algorithm from one hash per file', async () => {
+    const { calls, hashFile } = recordingHash();
+
+    const results = await checkManifest(lines, [abcFile('a.txt'), abcFile('b.txt')], hashFile);
+
+    expect(summary(results)).toEqual(expected);
+    expect(calls).toEqual(['a.txt', 'b.txt']);
+  });
+
+  it('gives the same published digests with the real hashing code', async () => {
+    const results = await checkManifest(lines, [abcFile('a.txt'), abcFile('b.txt')]);
+
+    expect(summary(results)).toEqual(expected);
+  });
+
+  it('gives ERROR on every line of a failing file, trying it only once', async () => {
+    const calls: string[] = [];
+    const hashFile = async (file: File) => {
+      calls.push(file.name);
+      if (file.name === 'broken.txt') throw new Error('cannot read');
+      return ABC;
+    };
+
+    const results = await checkManifest(
+      [
+        entry(ABC.md5, 'broken.txt'),
+        entry(ABC.sha256, 'good.txt'),
+        entry(ABC.sha1, 'broken.txt'),
+        entry(ABC.sha512, 'broken.txt'),
+      ],
+      [abcFile('broken.txt'), abcFile('good.txt')],
+      hashFile,
+    );
+
+    expect(results.map((r) => r.status)).toEqual(['ERROR', 'PASS', 'ERROR', 'ERROR']);
+    for (const r of results.filter((r) => r.filename === 'broken.txt')) {
+      expect(r.error).toBe('The file could not be read or hashed');
+      expect(r).not.toHaveProperty('actualHash');
+      expect(r).not.toHaveProperty('algorithm');
+    }
+    expect(calls).toEqual(['broken.txt', 'good.txt']);
+  });
+
+  it('hashes again in a separate run', async () => {
+    const { calls, hashFile } = recordingHash();
+    const file = abcFile('a.txt');
+
+    await checkManifest([entry(ABC.sha256, 'a.txt')], [file], hashFile);
+    await checkManifest([entry(ABC.sha256, 'a.txt')], [file], hashFile);
+
+    expect(calls).toEqual(['a.txt', 'a.txt']);
+  });
+
+  it('does not keep a failure for the next run', async () => {
+    const file = abcFile('a.txt');
+    let calls = 0;
+    const hashFile = async () => {
+      if (++calls === 1) throw new Error('busy');
+      return ABC;
+    };
+
+    const [first] = await checkManifest([entry(ABC.sha256, 'a.txt')], [file], hashFile);
+    const [second] = await checkManifest([entry(ABC.sha256, 'a.txt')], [file], hashFile);
+
+    expect([first.status, second.status]).toEqual(['ERROR', 'PASS']);
+  });
+});
+
+// A cancelled check says nothing about a file, so it must reject and never give rows.
+describe('checkManifest abort', () => {
+  const lines = [entry(ABC.sha256, 'a.txt'), entry(ABC.sha256, 'b.txt')];
+  const files = () => [abcFile('a.txt'), abcFile('b.txt')];
+  const aborted = { name: 'AbortError' };
+
+  it.each([
+    ['entries to hash', lines],
+    ['only an unsupported hash', [entry('xyz', 'a.txt')]],
+    ['only a missing file', [entry(ABC.sha256, 'absent.txt')]],
+    ['no entries', []],
+  ])('rejects with %s when aborted before the start', async (_name, entries) => {
+    const { calls, hashFile } = recordingHash();
+
+    await expect(
+      checkManifest(entries, files(), hashFile, AbortSignal.abort()),
+    ).rejects.toMatchObject(aborted);
+    expect(calls).toEqual([]);
+  });
+
+  it('passes the signal to the hash function as the third argument', async () => {
+    const { signal } = new AbortController();
+    const received: unknown[][] = [];
+
+    await checkManifest(
+      [entry(ABC.sha256, 'a.txt')],
+      files(),
+      async (...args) => {
+        received.push(args);
+        return ABC;
+      },
+      signal,
+    );
+
+    expect(received).toHaveLength(1);
+    expect(received[0][1]).toBeUndefined();
+    expect(received[0][2]).toBe(signal);
+  });
+
+  it.each([
+    ['the hash function rejects with AbortError', (signal: AbortSignal) => signal.throwIfAborted()],
+    [
+      'the hash function rejects with another error',
+      () => {
+        throw new Error('worker stopped');
+      },
+    ],
+    ['the hash function still returns a result', () => {}],
+  ])('rejects mid-run and skips later files when %s', async (_name, finish) => {
+    for (const abortAt of ['a.txt', 'b.txt']) {
+      const controller = new AbortController();
+      const calls: string[] = [];
+      const hashFile = async (file: File) => {
+        calls.push(file.name);
+        if (file.name === abortAt) {
+          controller.abort();
+          finish(controller.signal);
+        }
+        return ABC;
+      };
+
+      await expect(
+        checkManifest([...lines, entry(ABC.sha256, 'c.txt')], [...files(), abcFile('c.txt')], hashFile, controller.signal),
+      ).rejects.toMatchObject(aborted);
+      expect(calls).toEqual(abortAt === 'a.txt' ? ['a.txt'] : ['a.txt', 'b.txt']);
+    }
+  });
+
+  it('rejects when aborted while the last file is being hashed', async () => {
+    const controller = new AbortController();
+
+    await expect(
+      checkManifest(
+        [entry(ABC.sha256, 'a.txt')],
+        files(),
+        async () => {
+          controller.abort();
+          return ABC;
+        },
+        controller.signal,
+      ),
+    ).rejects.toMatchObject(aborted);
+  });
+
+  it('stops the real hashing code mid-run without reading later files', async () => {
+    const controller = new AbortController();
+    const [first, second] = files();
+    let secondReads = 0;
+    Object.defineProperty(first, 'slice', {
+      value: (start: number, end: number) => {
+        controller.abort();
+        return Blob.prototype.slice.call(first, start, end);
+      },
+    });
+    Object.defineProperty(second, 'slice', {
+      value: (start: number, end: number) => {
+        secondReads++;
+        return Blob.prototype.slice.call(second, start, end);
+      },
+    });
+
+    await expect(
+      checkManifest(lines, [first, second], undefined, controller.signal),
+    ).rejects.toMatchObject(aborted);
+    expect(secondReads).toBe(0);
   });
 });

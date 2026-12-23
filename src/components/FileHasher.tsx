@@ -128,7 +128,7 @@ export const FileHasher: React.FC = () => {
           <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
             {file
               ? `${(file.size / 1024).toFixed(2)} KB | ${file.type || 'Binary file'}`
-              : 'Supports all file formats (PDF, ISO, ZIP, EXE, images, videos)'}
+              : 'All file formats (PDF, ZIP, EXE, images, videos), supported up to 200 MB'}
           </p>
         </div>
 

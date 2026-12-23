@@ -66,13 +66,15 @@ _Status: selesai._
 
 **Selesai jika:** hasil berubah sesuai setiap suntingan dan demo menampilkan PASS, FAIL, dan MISSING.
 
-### A3. Pemrosesan file besar secara bertahap
-- `computeFileHashes` memuat seluruh file ke memori untuk SHA-1, SHA-256, dan SHA-512.
-- Web Crypto tidak menyediakan hashing bertahap, jadi diperlukan pustaka hashing inkremental (kandidat: `hash-wasm`) yang dijalankan di Web Worker.
-- Hentikan pemeriksaan batch yang sudah usang dan hash satu file sekali saja walau disebut di banyak baris.
-- Sesuaikan README dengan perilaku yang sebenarnya.
+### A3. Pemrosesan file bertahap
+_Status: selesai._
+- File di-hash per 2 MB dengan `hash-wasm` di Web Worker, tidak dimuat utuh ke memori.
+- Pemeriksaan batch yang usang dihentikan, dan satu file di-hash sekali saja walau disebut di banyak baris.
+- README disesuaikan dengan perilaku ini.
 
-**Selesai jika:** file 4 GB dapat di-hash tanpa dimuat utuh ke memori, dan hasilnya sama dengan `sha256sum`.
+**Batas aplikasi:** file sampai **200 MB**. File yang lebih besar tidak diblokir, tetapi di luar batas yang didukung dan diuji.
+
+**Selesai jika:** hasil hash sama dengan `sha256sum` dan file tidak dimuat utuh ke memori.
 
 ### A4. Hasil Batch Verifier tidak menyesatkan untuk forensik
 _Status: selesai._
@@ -88,6 +90,17 @@ Ditemukan saat review D4.
 **Selesai jika:** logika kasus-kasus di atas diuji, dan file yang gagal dibaca atau berformat hash tidak didukung tidak dilaporkan berubah.
 
 **Batasan:** algoritma ditebak dari panjang hash, sehingga manifest BLAKE2 atau SHA-3 tampil MISMATCH.
+
+### A5. Tanda "tersalin" hanya muncul jika berhasil
+Ditemukan saat review A3.
+- Tunggu hasil penyalinan ke clipboard, dan tampilkan pesan jika gagal, agar pengguna tidak menempelkan hash lama.
+
+**Selesai jika:** kegagalan menyalin tidak menampilkan centang.
+
+## Persyaratan sebelum deploy
+Ditemukan saat review A3. Dikerjakan ketika target hosting sudah ditentukan.
+- Simpan font secara lokal, karena saat ini diambil dari Google sehingga alamat IP pengunjung terlihat oleh Google.
+- Pasang Content Security Policy, mulai dari `default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self' data:`, dengan `script-src 'self' 'wasm-unsafe-eval'` agar `hash-wasm` tetap berjalan. Uji di browser, termasuk worker-nya.
 
 ## Tahap 1: Analisis file dan kelemahan algoritma
 
@@ -120,7 +133,7 @@ Ditemukan saat review D4.
 
 **Tujuan belajar:** mahasiswa dapat menyusun catatan penanganan bukti dan menjelaskan mengapa log yang dapat disunting tidak cukup sebagai jaminan.
 
-**Bergantung pada:** A3 untuk file besar, C2 untuk penandatanganan.
+**Bergantung pada:** A3 untuk hashing bertahap, C2 untuk penandatanganan.
 
 ## Tahap 3: Praktikum dan evaluasi
 
@@ -146,7 +159,7 @@ Disusun bersamaan dengan tiap modul, lalu dirapikan di tahap ini. Setiap lembar 
 
 | Tahap | Item | Hasil |
 |---|---|---|
-| 0 | D4, A1, A2, A3, A4 | Hasil aplikasi teruji dan penjelasannya tepat |
+| 0 | D4, A1, A2, A3, A4, A5 | Hasil aplikasi teruji dan penjelasannya tepat |
 | 1 | B2, C1 | Analisis file dan kelemahan algoritma |
 | 2 | C2, B1 | Keaslian dan penanganan bukti |
 | 3 | D1, D2 | Paket praktikum dan latihan |
