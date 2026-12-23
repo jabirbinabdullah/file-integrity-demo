@@ -96,7 +96,7 @@ export const HasherIntro: React.FC<HasherIntroProps> = ({ onStartDemo }) => {
                 <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'white' }}>1. What is a File Hash?</h3>
               </div>
               <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: '1.5' }}>
-                A <strong>cryptographic hash</strong> (like MD5 or SHA-256) is a fixed-length string of characters generated mathematically from a file's contents. Think of it as a <strong>unique digital fingerprint</strong>: no matter how big a file is, its hash will always be exact.
+                A <strong>cryptographic hash</strong> (like MD5 or SHA-256) is a fixed-length string of characters generated mathematically from a file's contents. Think of it as a <strong>digital fingerprint</strong>: the same contents always give the same hash, and its length does not depend on the file size. Two different files can, in principle, share one (a collision).
               </p>
             </div>
 
@@ -114,7 +114,7 @@ export const HasherIntro: React.FC<HasherIntroProps> = ({ onStartDemo }) => {
                 <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'white' }}>2. Why Check Integrity?</h3>
               </div>
               <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: '1.5' }}>
-                When downloading software, OS images, or documents, files can get corrupted by bad Wi-Fi or intentionally tampered with by malware. Comparing the downloaded file's hash against the developer's official hash proves <strong>100% authenticity</strong>.
+                When downloading software, OS images, or documents, files can get corrupted by bad Wi-Fi or intentionally tampered with by malware. Comparing the file's hash with the developer's published hash shows whether the contents are the same. It shows <strong>authenticity only if that published hash comes from a source you trust</strong>: an attacker who can replace both the file and the hash will still get a match.
               </p>
             </div>
 
@@ -151,8 +151,8 @@ export const HasherIntro: React.FC<HasherIntroProps> = ({ onStartDemo }) => {
               </div>
               <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: '1.5' }}>
                 These are often confused, but they solve different problems. <strong>Hashing is one-way</strong>: you can
-                never turn a hash back into the original file, and it needs no key — it only proves a file is
-                unchanged. <strong>Encryption is two-way</strong>: it needs a password/key, and anyone holding that key
+                never turn a hash back into the original file, and it needs no key — it only shows whether a file is
+                the same as the one a reference hash was made from. <strong>Encryption is two-way</strong>: it needs a password/key, and anyone holding that key
                 can decrypt the ciphertext back into the exact original data — it hides content rather than verifying
                 it. Try the <strong>Encryption Demo</strong> tab to see both side by side.
               </p>
@@ -208,7 +208,7 @@ export const HasherIntro: React.FC<HasherIntroProps> = ({ onStartDemo }) => {
                 <div>
                   <div style={{ fontWeight: 600, color: 'white', fontSize: '0.85rem' }}>Instant Result Confirmation</div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                    A green <strong>VERIFIED MATCH ✅</strong> banner guarantees the file is untouched. Red indicates corruption or modification.
+                    A green <strong>MATCH ✅</strong> banner means the file has the same contents as the reference. It is only as trustworthy as the place you got that hash, and the algorithm used (MD5 and SHA-1 are weak). Red means the contents differ.
                   </div>
                 </div>
               </div>
@@ -219,7 +219,7 @@ export const HasherIntro: React.FC<HasherIntroProps> = ({ onStartDemo }) => {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
               <CheckCircle2 size={16} color="var(--accent-emerald)" />
-              <span>100% Privacy Protected: Files never leave your device (processed locally in WebAssembly/JS).</span>
+              <span>100% Privacy Protected: Files never leave your device (processed locally in your browser).</span>
             </div>
 
             <div style={{ display: 'flex', gap: '10px' }}>

@@ -12,14 +12,14 @@ An interactive, high-performance web application and CLI toolkit designed to dem
 
 ## 📖 Overview
 
-When downloading software releases, operating system ISOs, or sensitive financial documents, ensuring that a file has not been altered, corrupted during download, or tampered with by malware is essential. 
+When downloading software releases, operating system ISOs, or sensitive financial documents, ensuring that a file has not been altered, corrupted during download, or tampered with by malware is essential. A matching hash shows that the contents equal those the reference hash was made from; it shows authenticity only when the reference comes from a trusted source.
 
 **File Integrity Studio** provides:
 - **Instant Browser Hashing**: Calculate MD5, SHA-1, SHA-256, and SHA-512 digests locally using streaming Web Crypto API and SparkMD5.
 - **Expected Hash Verification**: Compare uploaded file hashes against publisher checksums with auto-normalizing match indicators (`MATCH ✅` vs `MISMATCH ❌`).
-- **Identicon Fingerprints**: Render unique 5x5 visual color patterns from hash output bytes for instant visual recognition.
+- **Identicon Fingerprints**: Render unique 5x5 visual color patterns from hash output bytes as a visual aid; it is not a substitute for comparing the full hash.
 - **Tamper Simulation & Avalanche Effect**: Interactive real-time editor demonstrating how modifying even 1 letter flips ~50% of hash output bits.
-- **Batch Manifest Inspector**: Verify entire file directories against `SHA256SUMS` or `checksums.txt` files.
+- **Batch Manifest Inspector**: Verify loaded files, matched by name, against `SHA256SUMS` or `checksums.txt` files.
 - **CLI Toolkit**: Standalone Python and Bash scripts included for command-line usage.
 
 ---

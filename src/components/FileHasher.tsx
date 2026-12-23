@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { Upload, Copy, Check, ShieldCheck, ShieldAlert, Sparkles } from 'lucide-react';
-import { computeFileHashes, computeStringHashes, type HashResult } from '../utils/hashUtils';
+import { computeFileHashes, computeStringHashes, isWeakAlgorithm, type HashResult } from '../utils/hashUtils';
 import { IdenticonView } from './IdenticonView';
 
 export const FileHasher: React.FC = () => {
@@ -189,10 +189,11 @@ export const FileHasher: React.FC = () => {
                     <ShieldCheck size={24} color="#34d399" />
                     <div>
                       <div style={{ color: '#34d399', fontWeight: 700, fontSize: '0.95rem' }}>
-                        INTEGRITY VERIFIED (MATCH CONFIRMED ✅)
+                        HASH MATCH ✅
                       </div>
                       <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                        The calculated {status.algo} hash matches your expected checksum exactly. The file has not been altered or corrupted.
+                        The calculated {status.algo} hash equals your expected checksum, so the contents match the file that checksum was made from. This shows authenticity only if the checksum came from a trusted source.
+                        {isWeakAlgorithm(status.algo) && ` ${status.algo} is weak: a match does not rule out a deliberately crafted substitute.`}
                       </div>
                     </div>
                   </>
@@ -201,7 +202,7 @@ export const FileHasher: React.FC = () => {
                     <ShieldAlert size={24} color="#fb7185" />
                     <div>
                       <div style={{ color: '#fb7185', fontWeight: 700, fontSize: '0.95rem' }}>
-                        INTEGRITY COMPROMISED (HASH MISMATCH ❌)
+                        HASH MISMATCH ❌
                       </div>
                       <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                         The file hash does NOT match the expected checksum! The file may be corrupt, modified, or tampered with.

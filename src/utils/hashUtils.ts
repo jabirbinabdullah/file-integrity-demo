@@ -9,6 +9,11 @@ export interface HashResult {
 
 export type HashAlgorithm = 'md5' | 'sha1' | 'sha256' | 'sha512';
 
+/** MD5 and SHA-1 have practical collision attacks. */
+export function isWeakAlgorithm(name: string): boolean {
+  return name === 'MD5' || name === 'SHA-1';
+}
+
 /**
  * Computes hash of a string using specified algorithm or all algorithms
  */
