@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Upload, FileSearch } from 'lucide-react';
 import { HEADER_BYTES, inspectFile, readHeader, toHexRows, visibleName, type Inspection, type Verdict } from '../utils/fileSignature';
+import { SAMPLES, sampleFile } from '../utils/inspectorSamples';
 
 const PREVIEW_BYTES = 256;
 
@@ -87,6 +88,15 @@ export const FileInspector: React.FC = () => {
           <Upload size={28} color="var(--accent-cyan)" />
           <p style={{ fontWeight: 600, color: 'white', margin: '8px 0 4px' }}>Drop a file here, or click to browse</p>
           <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>The file stays in your browser and is never executed</p>
+        </div>
+        {/* Labelled by number only, so the name does not give the answer away. */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', marginTop: '16px' }}>
+          <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Lab case files (synthetic):</span>
+          {SAMPLES.map((sample, i) => (
+            <button key={sample.name} className="btn btn-secondary" onClick={() => inspect(sampleFile(i))}>
+              Case {i + 1}
+            </button>
+          ))}
         </div>
         {notice && <p style={{ marginTop: '12px', color: '#fbbf24', fontSize: '0.85rem' }}>{notice}</p>}
         {error && (
