@@ -14,6 +14,7 @@ Aplikasi ini mendukung perkuliahan **Keamanan Komputer**, khususnya **Forensik D
 | CLI & Code Guide, `scripts/` | Perintah lintas platform, skrip Python dan Bash | Verifikasi di luar browser |
 | Encryption Demo | AES-256-GCM dengan PBKDF2 | Kerahasiaan dan deteksi perubahan |
 | File Type Inspector | *Magic number*, hex, dan peringatan nama file | Identifikasi file yang menyamar |
+| Collision Demo (di tab Matrix) | Pasangan file dengan hash lemah yang sama | *Collision* dan *preimage* |
 
 Pada saat roadmap disusun, `npm run build` berhasil, `npm run lint` menghasilkan satu peringatan (`BatchVerifier.tsx`), dan belum ada pengujian otomatis maupun CI. Setelahnya Vitest dan satu tes hash ditambahkan; CI belum ada.
 
@@ -115,6 +116,7 @@ _Status: selesai. Lembar praktikum: [P2](docs/praktikum/P2-file-menyamar.md)._
 **Tujuan belajar:** mahasiswa dapat mendeteksi file yang ekstensinya dipalsukan dan menjelaskan batas metode *signature* (misalnya DOCX juga berawalan ZIP).
 
 ### C1. Demo collision MD5 dan SHA-1
+_Status: selesai. Lembar praktikum: [P3](docs/praktikum/P3-collision.md)._
 - Sediakan dua file berbeda dengan hash lemah yang sama, lalu tunjukkan SHA-256 yang berbeda.
 - Gunakan pasangan contoh yang sudah dipublikasikan (misalnya SHAttered untuk SHA-1). Periksa izin penggunaannya dan verifikasi hash-nya lewat tes.
 

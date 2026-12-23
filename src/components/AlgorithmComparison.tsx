@@ -157,8 +157,9 @@ export const AlgorithmComparison: React.FC = () => {
             💡 Notice the "Reversible?" column
           </h4>
           <p style={{ fontSize: '0.85rem', color: 'var(--text-main)', lineHeight: '1.6' }}>
-            Every hash (MD5, SHA-1, SHA-256, SHA-512, CRC-32) is marked <strong>No</strong>: there is no key and no way
-            to recover the original data from the digest, by design. <strong>AES-256-GCM</strong> is the odd one out at
+            Every hash (MD5, SHA-1, SHA-256, SHA-512, CRC-32) is marked <strong>No</strong>: a digest is not encryption, and no
+            key turns it back into the data. Short or guessable inputs, such as passwords, can still be found by trying
+            candidates, and CRC-32 is only an error check. <strong>AES-256-GCM</strong> is the odd one out at
             <strong> Yes (with key)</strong>: it is an encryption algorithm, built so that whoever holds the password/key
             can turn the ciphertext back into the exact original message. Try it in the <strong>Encryption Demo</strong> tab.
           </p>
