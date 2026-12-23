@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { FileCheck, Upload, CheckCircle, XCircle, AlertCircle, Sparkles, Filter } from 'lucide-react';
 import { addFiles, checkManifest, createLatestGuard, findUnlisted, type ManifestItem } from '../utils/batchCheck';
+import { isWeakAlgorithm } from '../utils/hashUtils';
 import { findSkippedLines, findSpacedNames, parseManifest } from '../utils/manifest';
 
 const SAMPLE_MANIFEST = `4a1aaf6df66362bc05ca7c8b28d439d4e45459ab03e8bd6a2f9932eb84dd01eb  confidential_document.txt
@@ -102,7 +103,7 @@ export const BatchVerifier: React.FC = () => {
               <FileCheck size={22} color="var(--accent-cyan)" /> Batch Manifest Verifier (sha256sum / checksums.txt)
             </h2>
             <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>
-              Verify entire directories or software distributions against a checksum manifest file.
+              Check the files you load against a checksum manifest. Files are matched by name only; folder structure is not checked.
             </p>
           </div>
           <button className="btn btn-secondary" onClick={loadDemoBatch}>
@@ -290,6 +291,12 @@ export const BatchVerifier: React.FC = () => {
                         <span className="badge badge-warning">
                           <AlertCircle size={14} /> ERROR
                         </span>
+                      )}
+                      {r.algorithm && (
+                        <div style={{ fontSize: '0.7rem', marginTop: '4px', color: isWeakAlgorithm(r.algorithm) ? 'var(--accent-amber)' : 'var(--text-muted)' }}>
+                          {r.algorithm}
+                          {isWeakAlgorithm(r.algorithm) && ' (weak)'}
+                        </div>
                       )}
                     </td>
                     <td style={{ padding: '12px 16px', fontWeight: 600, color: 'white', whiteSpace: 'pre-wrap' }}>{r.filename}</td>

@@ -6,6 +6,8 @@ export interface ManifestItem extends ManifestEntry {
   /** ERROR means "could not be checked". It says nothing about the file's content. */
   status: 'PASS' | 'FAIL' | 'MISSING' | 'ERROR';
   error?: string;
+  /** Guessed from the length of the expected hash; absent when nothing was compared. */
+  algorithm?: 'MD5' | 'SHA-1' | 'SHA-256' | 'SHA-512';
 }
 
 // Hex digests of MD5, SHA-1, SHA-256 and SHA-512.
@@ -35,13 +37,14 @@ export async function checkManifest(
     try {
       const hashes = await hashFile(matchingFile);
       // Determine which algo to compare based on expected hash length
+      let algorithm: ManifestItem['algorithm'] = 'SHA-256';
       let calculated = hashes.sha256;
-      if (item.expectedHash.length === 32) calculated = hashes.md5;
-      if (item.expectedHash.length === 40) calculated = hashes.sha1;
-      if (item.expectedHash.length === 128) calculated = hashes.sha512;
+      if (item.expectedHash.length === 32) [algorithm, calculated] = ['MD5', hashes.md5];
+      if (item.expectedHash.length === 40) [algorithm, calculated] = ['SHA-1', hashes.sha1];
+      if (item.expectedHash.length === 128) [algorithm, calculated] = ['SHA-512', hashes.sha512];
 
       const match = calculated.toLowerCase() === item.expectedHash.toLowerCase();
-      evaluated.push({ ...item, actualHash: calculated, status: match ? 'PASS' : 'FAIL' });
+      evaluated.push({ ...item, actualHash: calculated, algorithm, status: match ? 'PASS' : 'FAIL' });
     } catch {
       evaluated.push({ ...item, status: 'ERROR', error: 'The file could not be read or hashed' });
     }

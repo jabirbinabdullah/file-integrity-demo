@@ -34,7 +34,7 @@ cat "$TMP_DIR/checksums.sha256"
 
 echo -e "\n${BOLD}3. Verifying authentic file using sha256sum -c:${NC}"
 if (cd "$TMP_DIR" && sha256sum -c checksums.sha256 --status); then
-    echo -e "${GREEN}SUCCESS: File integrity verified! (MATCH)${NC}"
+    echo -e "${GREEN}MATCH: contents equal the reference. Trust depends on where the reference came from.${NC}"
 else
     echo -e "${RED}FAILURE: File verification failed!${NC}"
 fi
@@ -49,5 +49,5 @@ echo -e "\n${BOLD}5. Re-running verification on corrupted file:${NC}"
 if (cd "$TMP_DIR" && sha256sum -c checksums.sha256); then
     echo -e "${GREEN}MATCH!${NC}"
 else
-    echo -e "${RED}MISMATCH DETECTED! File integrity has been compromised.${NC}"
+    echo -e "${RED}MISMATCH DETECTED! The file differs from the reference.${NC}"
 fi

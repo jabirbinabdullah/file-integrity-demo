@@ -1,7 +1,12 @@
 /// <reference types="node" />
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { calculateBitDifference, computeFileHashes, computeStringHashes } from './hashUtils';
+import {
+  calculateBitDifference,
+  computeFileHashes,
+  computeStringHashes,
+  isWeakAlgorithm,
+} from './hashUtils';
 
 // Digests of zero bytes: RFC 1321 (MD5) and NIST examples (SHA-1, SHA-2);
 // cross-checked with md5sum, sha1sum, sha256sum and sha512sum.
@@ -59,6 +64,16 @@ describe('computeFileHashes', () => {
 
     expect(result).toEqual(nodeDigests(data));
     expect(progress).toEqual([33, 67, 100]);
+  });
+});
+
+describe('isWeakAlgorithm', () => {
+  it.each(['MD5', 'SHA-1'])('reports %s as weak', (name) => {
+    expect(isWeakAlgorithm(name)).toBe(true);
+  });
+
+  it.each(['SHA-256', 'SHA-512'])('does not report %s as weak', (name) => {
+    expect(isWeakAlgorithm(name)).toBe(false);
   });
 });
 

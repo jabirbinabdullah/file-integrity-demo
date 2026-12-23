@@ -246,8 +246,8 @@ export const EncryptionSandbox: React.FC = () => {
           💡 Hash vs. Encryption, in one sentence
         </h4>
         <p style={{ fontSize: '0.85rem', color: 'var(--text-main)', lineHeight: '1.6' }}>
-          A <strong>hash</strong> turns a file into a fixed-length fingerprint so you can <em>verify</em> it hasn't
-          changed — and there is no key, no way back to the original data. <strong>Encryption</strong> turns data into
+          A <strong>hash</strong> turns a file into a fixed-length fingerprint so you can <em>check</em> it against
+          a trusted reference — and there is no key, no way back to the original data. <strong>Encryption</strong> turns data into
           ciphertext so you can <em>hide</em> its contents from anyone without the key — and it is explicitly designed
           to be reversed by whoever holds that key.
         </p>

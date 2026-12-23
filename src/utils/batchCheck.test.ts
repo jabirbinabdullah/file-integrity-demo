@@ -37,8 +37,8 @@ describe('checkManifest', () => {
     );
 
     expect(results).toEqual([
-      { expectedHash: ABC.sha256, filename: 'good.txt', actualHash: ABC.sha256, status: 'PASS' },
-      { expectedHash: EMPTY_SHA256, filename: 'changed.txt', actualHash: ABC.sha256, status: 'FAIL' },
+      { expectedHash: ABC.sha256, filename: 'good.txt', actualHash: ABC.sha256, algorithm: 'SHA-256', status: 'PASS' },
+      { expectedHash: EMPTY_SHA256, filename: 'changed.txt', actualHash: ABC.sha256, algorithm: 'SHA-256', status: 'FAIL' },
       { expectedHash: ABC.sha256, filename: 'absent.txt', status: 'MISSING' },
     ]);
   });
@@ -48,13 +48,44 @@ describe('checkManifest', () => {
     ['SHA-1', 40, ABC.sha1],
     ['SHA-256', 64, ABC.sha256],
     ['SHA-512', 128, ABC.sha512],
-  ])('uses %s for a %i character hash', async (_name, length, published) => {
+  ])('uses %s for a %i character hash', async (name, length, published) => {
     expect(published).toHaveLength(length);
 
     const [result] = await checkManifest([entry(published, 'abc.txt')], [abcFile('abc.txt')]);
 
     expect(result.status).toBe('PASS');
     expect(result.actualHash).toBe(published);
+    expect(result.algorithm).toBe(name);
+  });
+
+  // The algorithm follows the length of the expected hash, also when the content differs.
+  it.each([
+    // Published digests of zero bytes: RFC 1321 (MD5) and NIST examples (SHA-1, SHA-2).
+    ['MD5', 'd41d8cd98f00b204e9800998ecf8427e'],
+    ['SHA-1', 'da39a3ee5e6b4b0d3255bfef95601890afd80709'],
+    ['SHA-256', EMPTY_SHA256],
+    [
+      'SHA-512',
+      'cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce' +
+        '47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e',
+    ],
+  ])('records %s on a FAIL result', async (name, otherHash) => {
+    const [result] = await checkManifest([entry(otherHash, 'abc.txt')], [abcFile('abc.txt')]);
+
+    expect(result.status).toBe('FAIL');
+    expect(result.algorithm).toBe(name);
+  });
+
+  it.each([
+    ['MD5', ABC.md5],
+    ['SHA-1', ABC.sha1],
+    ['SHA-256', ABC.sha256],
+    ['SHA-512', ABC.sha512],
+  ])('records no algorithm for a MISSING file with a %s hash', async (_name, hash) => {
+    const [result] = await checkManifest([entry(hash, 'absent.txt')], []);
+
+    expect(result.status).toBe('MISSING');
+    expect(result).not.toHaveProperty('algorithm');
   });
 
   it('accepts an uppercase expected hash', async () => {
@@ -84,7 +115,7 @@ describe('checkManifest', () => {
         status: 'ERROR',
         error: 'The file could not be read or hashed',
       },
-      { expectedHash: ABC.sha256, filename: 'good.txt', actualHash: ABC.sha256, status: 'PASS' },
+      { expectedHash: ABC.sha256, filename: 'good.txt', actualHash: ABC.sha256, algorithm: 'SHA-256', status: 'PASS' },
     ]);
   });
 });
@@ -110,6 +141,7 @@ describe('checkManifest ERROR is never FAIL', () => {
     expect(result.status).toBe('ERROR');
     expect(result.error).toBe('The file could not be read or hashed');
     expect(result).not.toHaveProperty('actualHash');
+    expect(result).not.toHaveProperty('algorithm');
   });
 
   it.each([
@@ -127,6 +159,7 @@ describe('checkManifest ERROR is never FAIL', () => {
       hashFile,
     );
     expect(result.status).toBe('ERROR');
+    expect(result).not.toHaveProperty('algorithm');
   });
 
   it.each([
@@ -155,6 +188,7 @@ describe('checkManifest ERROR is never FAIL', () => {
     expect(result.status).toBe('ERROR');
     expect(result.error).toMatch(/^Unsupported hash format/);
     expect(result).not.toHaveProperty('actualHash');
+    expect(result).not.toHaveProperty('algorithm');
     expect(calls).toBe(0);
   });
 

@@ -53,10 +53,10 @@ def verify_single_file(filepath: str, expected_hash: str, algo_name: str = 'sha2
     print(f"Expected    : {expected_clean}")
     
     if calculated == expected_clean:
-        print(f"Status      : {GREEN}{BOLD}MATCH (Integrity Verified ✅){RESET}\n")
+        print(f"Status      : {GREEN}{BOLD}MATCH (contents equal the reference; trust depends on its source ✅){RESET}\n")
         return True
     else:
-        print(f"Status      : {RED}{BOLD}MISMATCH (File Modified or Corrupted ❌){RESET}\n")
+        print(f"Status      : {RED}{BOLD}MISMATCH (contents differ, or wrong reference hash or algorithm ❌){RESET}\n")
         return False
 
 def generate_manifest(directory: str, output_file: str, algo_name: str = 'sha256'):

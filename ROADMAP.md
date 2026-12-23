@@ -49,6 +49,7 @@ _Status: selesai._
 **Selesai jika:** perubahan yang merusak hasil hash membuat CI gagal.
 
 ### A1. Koreksi klaim keaslian
+_Status: selesai._
 - Ganti klaim "100% authenticity" di `HasherIntro.tsx`.
 - Jelaskan bahwa hash membuktikan kesamaan isi dengan nilai acuan. Keaslian bergantung pada sumber nilai acuan itu.
 - Periksa klaim "guarantees the file is untouched" pada langkah penggunaan.
