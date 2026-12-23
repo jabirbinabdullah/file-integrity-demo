@@ -271,3 +271,10 @@ code, pre, .font-mono {
 .btn-danger:hover {
   background: rgba(244, 63, 94, 0.3);
 }
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
