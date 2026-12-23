@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { Shield, FileCheck, Zap, Award, Terminal, Lock, KeyRound } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Shield, FileCheck, Zap, Award, Terminal, Lock, KeyRound, FileSearch } from 'lucide-react';
 import { HasherIntro } from './components/HasherIntro';
 import { FileHasher } from './components/FileHasher';
+import { FileInspector } from './components/FileInspector';
 import { TamperSandbox } from './components/TamperSandbox';
 import { BatchVerifier } from './components/BatchVerifier';
 import { AlgorithmComparison } from './components/AlgorithmComparison';
@@ -9,7 +10,20 @@ import { TerminalGuide } from './components/TerminalGuide';
 import { EncryptionSandbox } from './components/EncryptionSandbox';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'hasher' | 'tamper' | 'batch' | 'compare' | 'terminal' | 'encrypt'>('hasher');
+  const [activeTab, setActiveTab] = useState<'hasher' | 'tamper' | 'batch' | 'compare' | 'terminal' | 'encrypt' | 'inspect'>('hasher');
+
+  // A file dropped beside a dropzone would otherwise be opened by the browser, running any script in it.
+  useEffect(() => {
+    const block = (e: DragEvent) => {
+      if (e.dataTransfer?.types.includes('Files')) e.preventDefault();
+    };
+    window.addEventListener('dragover', block);
+    window.addEventListener('drop', block);
+    return () => {
+      window.removeEventListener('dragover', block);
+      window.removeEventListener('drop', block);
+    };
+  }, []);
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -100,6 +114,12 @@ export default function App() {
           >
             <KeyRound size={18} /> Encryption Demo
           </button>
+          <button
+            className={`tab-btn ${activeTab === 'inspect' ? 'active' : ''}`}
+            onClick={() => setActiveTab('inspect')}
+          >
+            <FileSearch size={18} /> File Type Inspector
+          </button>
         </nav>
 
         {/* Tab Views */}
@@ -109,6 +129,7 @@ export default function App() {
         {activeTab === 'compare' && <AlgorithmComparison />}
         {activeTab === 'terminal' && <TerminalGuide />}
         {activeTab === 'encrypt' && <EncryptionSandbox />}
+        {activeTab === 'inspect' && <FileInspector />}
       </main>
 
       {/* Footer */}
