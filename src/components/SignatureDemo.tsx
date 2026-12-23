@@ -2,19 +2,9 @@ import React, { useRef, useState } from 'react';
 import { PenTool } from 'lucide-react';
 import { MAX_SIGN_BYTES, computeHmac, generateHmacKey, hexToBytes, verifyHmac } from '../utils/signing';
 import { visibleName } from '../utils/fileSignature';
-
-const muted: React.CSSProperties = { fontSize: '0.85rem', color: 'var(--text-muted)' };
-const field: React.CSSProperties = {
-  width: '100%',
-  padding: '8px',
-  borderRadius: '8px',
-  border: '1px solid var(--border-color)',
-  background: '#0f172a',
-  color: 'white',
-  fontFamily: 'var(--font-mono, monospace)',
-  fontSize: '0.8rem',
-  margin: '4px 0 12px',
-};
+import { field, muted } from './cryptoStyles';
+import { SignaturePanel } from './SignaturePanel';
+import { AttackTable } from './AttackTable';
 
 type Outcome = { kind: 'match' | 'mismatch' | 'unchecked' | 'uncreated' | 'done'; text: string };
 
@@ -188,6 +178,9 @@ export const SignatureDemo: React.FC = () => {
           . Demo keys only: the command stays in your shell history.
         </p>
       </div>
+
+      <SignaturePanel file={file} tooLarge={tooLarge} />
+      <AttackTable />
     </div>
   );
 };
