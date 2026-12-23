@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { FileCheck, Upload, CheckCircle, XCircle, AlertCircle, Sparkles, Filter } from 'lucide-react';
 import { computeFileHashes } from '../utils/hashUtils';
+import { parseManifest } from '../utils/manifest';
 
 interface ManifestItem {
   expectedHash: string;
@@ -19,26 +20,8 @@ export const BatchVerifier: React.FC = () => {
   const [results, setResults] = useState<ManifestItem[]>([]);
   const [filter, setFilter] = useState<'ALL' | 'PASS' | 'FAIL' | 'MISSING'>('ALL');
 
-  const parseManifest = (): { expectedHash: string; filename: string }[] => {
-    const lines = manifestText.split('\n');
-    const items: { expectedHash: string; filename: string }[] = [];
-
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith('#')) continue;
-
-      const parts = trimmed.split(/\s+/);
-      if (parts.length >= 2) {
-        const hash = parts[0];
-        const name = parts.slice(1).join(' ').replace(/^\*/, '');
-        items.push({ expectedHash: hash.toLowerCase(), filename: name });
-      }
-    }
-    return items;
-  };
-
   const runBatchCheck = async (filesMap = uploadedFiles) => {
-    const manifestItems = parseManifest();
+    const manifestItems = parseManifest(manifestText);
     const evaluated: ManifestItem[] = [];
 
     for (const item of manifestItems) {
