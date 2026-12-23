@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Upload, Copy, Check, ShieldCheck, ShieldAlert, Sparkles } from 'lucide-react';
 import { computeFileHashes, computeStringHashes, isWeakAlgorithm, type HashResult } from '../utils/hashUtils';
+import { copyText } from '../utils/clipboard';
 import { IdenticonView } from './IdenticonView';
 
 export const FileHasher: React.FC = () => {
@@ -10,6 +11,7 @@ export const FileHasher: React.FC = () => {
   const [progress, setProgress] = useState<number>(0);
   const [expectedHash, setExpectedHash] = useState<string>('');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [copyFailed, setCopyFailed] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const currentRun = useRef<AbortController | null>(null);
@@ -57,8 +59,11 @@ export const FileHasher: React.FC = () => {
     }
   };
 
-  const copyToClipboard = (text: string, key: string) => {
-    navigator.clipboard.writeText(text);
+  const copyToClipboard = async (text: string, key: string) => {
+    setCopiedKey(null);
+    const ok = await copyText(text);
+    setCopyFailed(!ok);
+    if (!ok) return;
     setCopiedKey(key);
     setTimeout(() => setCopiedKey(null), 2000);
   };
@@ -241,6 +246,12 @@ export const FileHasher: React.FC = () => {
               </div>
             )}
           </div>
+
+          {copyFailed && (
+            <div role="alert" style={{ marginBottom: '12px', color: '#fb7185', fontSize: '0.85rem' }}>
+              Copy failed. The clipboard still holds its previous content, so select the text and copy it manually.
+            </div>
+          )}
 
           {/* Hashes List */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>

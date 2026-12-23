@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Terminal, Copy, Check, Play } from 'lucide-react';
+import { copyText } from '../utils/clipboard';
 
 export const TerminalGuide: React.FC = () => {
   const [selectedPlatform, setSelectedPlatform] = useState<'linux' | 'macos' | 'powershell' | 'certutil' | 'python' | 'node'>('linux');
   const [fileName, setFileName] = useState<string>('ubuntu-24.04-desktop-amd64.iso');
   const [algo, setAlgo] = useState<'sha256' | 'md5'>('sha256');
   const [copied, setCopied] = useState<boolean>(false);
+  const [copyFailed, setCopyFailed] = useState<boolean>(false);
 
   const getCommandSnippet = () => {
     switch (selectedPlatform) {
@@ -32,8 +34,11 @@ export const TerminalGuide: React.FC = () => {
     }
   };
 
-  const copyCommand = () => {
-    navigator.clipboard.writeText(getCommandSnippet());
+  const copyCommand = async () => {
+    setCopied(false);
+    const ok = await copyText(getCommandSnippet());
+    setCopyFailed(!ok);
+    if (!ok) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -111,6 +116,12 @@ export const TerminalGuide: React.FC = () => {
             </button>
           ))}
         </div>
+
+        {copyFailed && (
+          <div role="alert" style={{ marginBottom: '8px', color: '#fb7185', fontSize: '0.85rem' }}>
+            Copy failed. The clipboard still holds its previous content, so select the text and copy it manually.
+          </div>
+        )}
 
         {/* Code Snippet Container */}
         <div style={{ position: 'relative' }}>
