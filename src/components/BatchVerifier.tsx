@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { FileCheck, Upload, CheckCircle, XCircle, AlertCircle, Sparkles, Filter } from 'lucide-react';
-import { checkManifest, createLatestGuard, type ManifestItem } from '../utils/batchCheck';
-import { parseManifest } from '../utils/manifest';
+import { addFiles, checkManifest, createLatestGuard, findUnlisted, type ManifestItem } from '../utils/batchCheck';
+import { findSkippedLines, findSpacedNames, parseManifest } from '../utils/manifest';
 
 const SAMPLE_MANIFEST = `4a1aaf6df66362bc05ca7c8b28d439d4e45459ab03e8bd6a2f9932eb84dd01eb  confidential_document.txt
 2605fb49ec024e24ec018fb0905b768311b207b81db7a4a0dd60fae4ff4f7c28  software_release_v1.0.tar.gz
@@ -10,9 +10,11 @@ c80dfb778ddc7cffdb43e0a79e86340b8808476d2b940a1b25a1708e503a0829  server_config.
 
 export const BatchVerifier: React.FC = () => {
   const [manifestText, setManifestText] = useState<string>(SAMPLE_MANIFEST);
-  const [uploadedFiles, setUploadedFiles] = useState<{ [filename: string]: File }>({});
+  const [uploadedFiles, setUploadedFiles] = useState<Map<string, File>>(new Map());
+  const [replacedNames, setReplacedNames] = useState<string[]>([]);
   const [results, setResults] = useState<ManifestItem[]>([]);
-  const [filter, setFilter] = useState<'ALL' | 'PASS' | 'FAIL' | 'MISSING'>('ALL');
+  const [checking, setChecking] = useState<boolean>(false);
+  const [filter, setFilter] = useState<'ALL' | ManifestItem['status']>('ALL');
 
   const startRun = useRef(createLatestGuard()).current;
 
@@ -20,17 +22,27 @@ export const BatchVerifier: React.FC = () => {
   const runBatchCheck = async (filesMap = uploadedFiles, text = manifestText) => {
     const isLatest = startRun();
     setResults([]);
-    const evaluated = await checkManifest(parseManifest(text), Object.values(filesMap));
-    if (isLatest()) setResults(evaluated);
+    setChecking(true);
+    const evaluated = await checkManifest(parseManifest(text), [...filesMap.values()]);
+    if (!isLatest()) return;
+    setResults(evaluated);
+    setChecking(false);
   };
 
-  const handleFileUpload = (files: FileList) => {
-    const newMap = { ...uploadedFiles };
-    for (let i = 0; i < files.length; i++) {
-      newMap[files[i].name] = files[i];
-    }
-    setUploadedFiles(newMap);
-    runBatchCheck(newMap);
+  const handleFileUpload = (incoming: FileList) => {
+    const { files, replaced } = addFiles(uploadedFiles, Array.from(incoming));
+    setUploadedFiles(files);
+    // Keeps earlier warnings until the files are cleared.
+    setReplacedNames((names) => [...new Set([...names, ...replaced])]);
+    runBatchCheck(files);
+  };
+
+  const clearFiles = () => {
+    startRun(); // drops any check still running
+    setUploadedFiles(new Map());
+    setReplacedNames([]);
+    setResults([]);
+    setChecking(false);
   };
 
   const loadDemoBatch = async () => {
@@ -45,22 +57,17 @@ export const BatchVerifier: React.FC = () => {
       { type: "application/gzip" }
     );
 
-    const demoMap: { [filename: string]: File } = {
-      "confidential_document.txt": file1,
-      "software_release_v1.0.tar.gz": file2,
-    };
-
     // Demo FAIL case: the manifest holds the hash of "allow_root_login=no".
     const file3 = new File(
       ["server_port=443\nallow_root_login=yes\n"],
       "server_config.ini",
       { type: "text/plain" }
     );
-    demoMap["server_config.ini"] = file3;
-
+    const { files } = addFiles(new Map(), [file1, file2, file3]);
     setManifestText(SAMPLE_MANIFEST);
-    setUploadedFiles(demoMap);
-    await runBatchCheck(demoMap, SAMPLE_MANIFEST);
+    setUploadedFiles(files);
+    setReplacedNames([]);
+    await runBatchCheck(files, SAMPLE_MANIFEST);
   };
 
   const filteredResults = results.filter((r) => {
@@ -71,6 +78,19 @@ export const BatchVerifier: React.FC = () => {
   const passedCount = results.filter((r) => r.status === 'PASS').length;
   const failedCount = results.filter((r) => r.status === 'FAIL').length;
   const missingCount = results.filter((r) => r.status === 'MISSING').length;
+  const errorCount = results.filter((r) => r.status === 'ERROR').length;
+
+  const skippedLines = findSkippedLines(manifestText);
+  const entries = parseManifest(manifestText);
+  const unlisted = findUnlisted(entries, [...uploadedFiles.keys()]);
+  const spaced = findSpacedNames(entries);
+  const notices = [
+    skippedLines.length > 0 && `Manifest line(s) ${skippedLines.join(', ')} could not be read and were NOT checked.`,
+    unlisted.length > 0 && `Not in the manifest, so NOT checked: ${unlisted.join(', ')}`,
+    replacedNames.length > 0 && `Same file name loaded again, only the last one is used: ${replacedNames.join(', ')}`,
+    spaced.length > 0 &&
+      `Name starts or ends with a space (used exactly as written): ${spaced.map((n) => `"${n}"`).join(', ')}`,
+  ].filter((n): n is string => Boolean(n));
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -154,13 +174,34 @@ export const BatchVerifier: React.FC = () => {
                 Drop files here or click to select
               </div>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '4px' }}>
-                {Object.keys(uploadedFiles).length > 0
-                  ? `${Object.keys(uploadedFiles).length} files loaded`
+                {uploadedFiles.size > 0
+                  ? `${uploadedFiles.size} files loaded`
                   : 'Select files matching the manifest'}
               </div>
             </div>
+            {uploadedFiles.size > 0 && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginTop: '8px' }}>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', wordBreak: 'break-all', whiteSpace: 'pre-wrap' }}>
+                  Loaded: {[...uploadedFiles.keys()].join(', ')}
+                </span>
+                <button className="btn btn-secondary" onClick={clearFiles} style={{ padding: '4px 10px', fontSize: '0.75rem' }}>
+                  Clear files
+                </button>
+              </div>
+            )}
           </div>
         </div>
+
+        {notices.map((notice) => (
+          <div key={notice} className="badge badge-warning" style={{ display: 'flex', marginTop: '12px', padding: '8px 12px', whiteSpace: 'pre-wrap', textTransform: 'none' }}>
+            <AlertCircle size={14} /> {notice}
+          </div>
+        ))}
+        {checking && (
+          <div role="status" style={{ marginTop: '12px', fontSize: '0.85rem', color: 'var(--accent-cyan)' }}>
+            Checking files...
+          </div>
+        )}
       </div>
 
       {/* Audit Summary & Results Table */}
@@ -170,7 +211,7 @@ export const BatchVerifier: React.FC = () => {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
             <div style={{ display: 'flex', gap: '12px' }}>
               <div className="badge badge-info" style={{ padding: '8px 16px', fontSize: '0.85rem' }}>
-                Total: {results.length} Files
+                Total: {results.length} Entries
               </div>
               <div className="badge badge-success" style={{ padding: '8px 16px', fontSize: '0.85rem' }}>
                 Passed: {passedCount}
@@ -181,12 +222,15 @@ export const BatchVerifier: React.FC = () => {
               <div className="badge badge-warning" style={{ padding: '8px 16px', fontSize: '0.85rem' }}>
                 Missing: {missingCount}
               </div>
+              <div className="badge badge-warning" style={{ padding: '8px 16px', fontSize: '0.85rem' }}>
+                Errors: {errorCount}
+              </div>
             </div>
 
             {/* Filters */}
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
               <Filter size={16} color="var(--text-muted)" />
-              {(['ALL', 'PASS', 'FAIL', 'MISSING'] as const).map((f) => (
+              {(['ALL', 'PASS', 'FAIL', 'MISSING', 'ERROR'] as const).map((f) => (
                 <button
                   key={f}
                   className={`btn ${filter === f ? 'btn-primary' : 'btn-secondary'}`}
@@ -198,6 +242,13 @@ export const BatchVerifier: React.FC = () => {
               ))}
             </div>
           </div>
+
+          {failedCount > 0 && (
+            <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+              MISMATCH: the content differs from the expected value, or the manifest uses another algorithm of the same
+              length (BLAKE2 and SHA-3 are not supported). The algorithm is guessed from the hash length.
+            </p>
+          )}
 
           {/* Results Table */}
           <div style={{ overflowX: 'auto' }}>
@@ -235,13 +286,18 @@ export const BatchVerifier: React.FC = () => {
                           <AlertCircle size={14} /> MISSING
                         </span>
                       )}
+                      {r.status === 'ERROR' && (
+                        <span className="badge badge-warning">
+                          <AlertCircle size={14} /> ERROR
+                        </span>
+                      )}
                     </td>
-                    <td style={{ padding: '12px 16px', fontWeight: 600, color: 'white' }}>{r.filename}</td>
+                    <td style={{ padding: '12px 16px', fontWeight: 600, color: 'white', whiteSpace: 'pre-wrap' }}>{r.filename}</td>
                     <td style={{ padding: '12px 16px', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', fontSize: '0.775rem' }}>
                       {r.expectedHash}
                     </td>
                     <td style={{ padding: '12px 16px', fontFamily: 'var(--font-mono)', color: 'var(--accent-cyan)', fontSize: '0.775rem' }}>
-                      {r.actualHash || '—'}
+                      {r.actualHash || r.error || '—'}
                     </td>
                   </tr>
                 ))}

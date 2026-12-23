@@ -41,6 +41,7 @@ Tahap *Deploy* pada framework belum diterapkan karena target hosting belum diten
 Didahulukan karena mahasiswa mengandalkan hasil yang ditampilkan aplikasi.
 
 ### D4. Pengujian otomatis
+_Status: selesai._
 - Uji hasil MD5 dan SHA terhadap *test vector* baku, termasuk input kosong.
 - Uji pembacaan manifest dan perhitungan selisih bit.
 - Jalankan lint, build, dan tes otomatis di setiap pull request.
@@ -52,28 +53,40 @@ Didahulukan karena mahasiswa mengandalkan hasil yang ditampilkan aplikasi.
 - Jelaskan bahwa hash membuktikan kesamaan isi dengan nilai acuan. Keaslian bergantung pada sumber nilai acuan itu.
 - Periksa klaim "guarantees the file is untouched" pada langkah penggunaan.
 
+- Tampilkan algoritma per baris di Batch Verifier dan tandai MD5 serta SHA-1 sebagai lemah, agar PASS-nya tidak terlihat sekuat SHA-256.
+- Periksa klaim "verify entire directories": struktur folder tidak diperiksa.
+
 **Selesai jika:** tidak ada teks yang menyamakan kecocokan hash dengan keaslian.
 
 ### A2. Hasil Batch Verifier selalu sesuai manifest terbaru
-- Saat ini `onChange` pada editor manifest memanggil pemeriksaan sebelum teks baru tersimpan di state, sehingga hasil tertinggal satu perubahan.
-- Tambahkan contoh file yang **FAIL** pada data demo. Data demo sekarang hanya menghasilkan PASS dan MISSING.
+_Status: selesai._
+- Sebelumnya `onChange` pada editor manifest memanggil pemeriksaan sebelum teks baru tersimpan di state, sehingga hasil tertinggal satu perubahan.
+- Tambahkan contoh file yang **FAIL** pada data demo.
 
 **Selesai jika:** hasil berubah sesuai setiap suntingan dan demo menampilkan PASS, FAIL, dan MISSING.
 
 ### A3. Pemrosesan file besar secara bertahap
 - `computeFileHashes` memuat seluruh file ke memori untuk SHA-1, SHA-256, dan SHA-512.
 - Web Crypto tidak menyediakan hashing bertahap, jadi diperlukan pustaka hashing inkremental (kandidat: `hash-wasm`) yang dijalankan di Web Worker.
+- Hentikan pemeriksaan batch yang sudah usang dan hash satu file sekali saja walau disebut di banyak baris.
 - Sesuaikan README dengan perilaku yang sebenarnya.
 
 **Selesai jika:** file 4 GB dapat di-hash tanpa dimuat utuh ke memori, dan hasilnya sama dengan `sha256sum`.
 
 ### A4. Hasil Batch Verifier tidak menyesatkan untuk forensik
+_Status: selesai._
 Ditemukan saat review D4.
 - File yang gagal dibaca tampil sebagai **ERROR**, bukan MISMATCH.
-- Spasi di dalam nama file pada manifest dipertahankan (saat ini spasi ganda digabung).
+- Format hash yang tidak didukung juga tampil sebagai **ERROR**.
+- Spasi di dalam nama file pada manifest dipertahankan.
 - Pencocokan nama file membedakan huruf besar dan kecil.
+- Daftar file termuat ditampilkan, bisa dikosongkan, dan nama kembar diberi peringatan.
+- Baris manifest yang dilewati dan file di luar manifest diberitahukan.
+- Ada tanda saat pemeriksaan sedang berjalan.
 
-**Selesai jika:** ketiga kasus diuji, dan file yang tidak dapat diperiksa tidak pernah dilaporkan berubah.
+**Selesai jika:** logika kasus-kasus di atas diuji, dan file yang gagal dibaca atau berformat hash tidak didukung tidak dilaporkan berubah.
+
+**Batasan:** algoritma ditebak dari panjang hash, sehingga manifest BLAKE2 atau SHA-3 tampil MISMATCH.
 
 ## Tahap 1: Analisis file dan kelemahan algoritma
 

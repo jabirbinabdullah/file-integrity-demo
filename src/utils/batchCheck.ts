@@ -3,8 +3,13 @@ import type { ManifestEntry } from './manifest';
 
 export interface ManifestItem extends ManifestEntry {
   actualHash?: string;
-  status: 'PASS' | 'FAIL' | 'MISSING';
+  /** ERROR means "could not be checked". It says nothing about the file's content. */
+  status: 'PASS' | 'FAIL' | 'MISSING' | 'ERROR';
+  error?: string;
 }
+
+// Hex digests of MD5, SHA-1, SHA-256 and SHA-512.
+const SUPPORTED_HASH = /^(?:[0-9a-f]{32}|[0-9a-f]{40}|[0-9a-f]{64}|[0-9a-f]{128})$/i;
 
 /** Compares each manifest entry with the file of the same name. */
 export async function checkManifest(
@@ -15,7 +20,12 @@ export async function checkManifest(
   const evaluated: ManifestItem[] = [];
 
   for (const item of entries) {
-    const matchingFile = files.find((f) => f.name.toLowerCase() === item.filename.toLowerCase());
+    if (!SUPPORTED_HASH.test(item.expectedHash)) {
+      evaluated.push({ ...item, status: 'ERROR', error: 'Unsupported hash format (use MD5, SHA-1, SHA-256 or SHA-512)' });
+      continue;
+    }
+
+    const matchingFile = files.find((f) => f.name === item.filename);
 
     if (!matchingFile) {
       evaluated.push({ ...item, status: 'MISSING' });
@@ -33,11 +43,31 @@ export async function checkManifest(
       const match = calculated.toLowerCase() === item.expectedHash.toLowerCase();
       evaluated.push({ ...item, actualHash: calculated, status: match ? 'PASS' : 'FAIL' });
     } catch {
-      evaluated.push({ ...item, status: 'FAIL' });
+      evaluated.push({ ...item, status: 'ERROR', error: 'The file could not be read or hashed' });
     }
   }
 
   return evaluated;
+}
+
+/**
+ * Adds files by exact name. A later file replaces an earlier one with the same
+ * name, and that name is reported so the replacement is never silent.
+ */
+export function addFiles(current: Map<string, File>, incoming: File[]) {
+  const files = new Map(current);
+  const replaced: string[] = [];
+  for (const file of incoming) {
+    if (files.has(file.name)) replaced.push(file.name);
+    files.set(file.name, file);
+  }
+  return { files, replaced };
+}
+
+/** Loaded files that no manifest entry names, so they were never checked. */
+export function findUnlisted(entries: ManifestEntry[], fileNames: string[]): string[] {
+  const listed = new Set(entries.map((e) => e.filename));
+  return fileNames.filter((name) => !listed.has(name));
 }
 
 /**
