@@ -147,12 +147,12 @@ export interface HexRow {
 }
 
 /** 16 bytes per row. Only printable ASCII is shown as text; every other byte becomes ".". */
-export function toHexRows(bytes: Uint8Array): HexRow[] {
+export function toHexRows(bytes: Uint8Array, baseOffset = 0): HexRow[] {
   const rows: HexRow[] = [];
   for (let start = 0; start < bytes.length; start += 16) {
     const row = Array.from(bytes.subarray(start, start + 16));
     rows.push({
-      offset: start.toString(16).padStart(8, '0'),
+      offset: (baseOffset + start).toString(16).padStart(8, '0'),
       hex: row.map((b) => b.toString(16).padStart(2, '0')).join(' '),
       ascii: row.map((b) => (b >= 0x20 && b <= 0x7e ? String.fromCharCode(b) : '.')).join(''),
     });
