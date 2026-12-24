@@ -19,7 +19,7 @@ When downloading software releases, operating system ISOs, or sensitive financia
 - **Expected Hash Verification**: Compare uploaded file hashes against publisher checksums with auto-normalizing match indicators (`MATCH ✅` vs `MISMATCH ❌`).
 - **Identicon Fingerprints**: Render unique 5x5 visual color patterns from hash output bytes as a visual aid; it is not a substitute for comparing the full hash.
 - **Tamper Simulation & Avalanche Effect**: Interactive real-time editor demonstrating how modifying even 1 letter flips ~50% of hash output bits.
-- **Batch Manifest Inspector**: Verify loaded files, matched by name, against `SHA256SUMS` or `checksums.txt` files.
+- **Batch Manifest Inspector**: Verify loaded files, matched by name, against `SHA256SUMS` or `checksums.txt` files. Lab sheet for hashing, tamper simulation and manifests: [P1](docs/praktikum/P1-verifikasi-integritas.md).
 - **File Type Inspector**: Compare a file's extension with the signature in its first 4 KB and view it as hex and ASCII. A signature is a clue, not proof. Lab sheet: [P2](docs/praktikum/P2-file-menyamar.md).
 - **Collision Demo**: In the MD5 vs SHA Matrix tab, replay published MD5 and SHA-1 collisions or compare two of your own files. Lab sheet: [P3](docs/praktikum/P3-collision.md).
 - **HMAC & Signatures**: Create and verify HMAC-SHA-256 tags and RSA-PSS signatures with demo keys, compare key fingerprints, and check the results with `openssl`. Files up to 200 MB. Lab sheet: [P4](docs/praktikum/P4-integritas-dan-keaslian.md).

@@ -151,7 +151,7 @@ Disusun bersamaan dengan tiap modul, lalu dirapikan di tahap ini. Setiap lembar 
 
 | Praktikum | Modul | Prasyarat tahap |
 |---|---|---|
-| P1. Verifikasi integritas dan avalanche effect | Hasher, Tamper, Batch | 0 |
+| [P1](docs/praktikum/P1-verifikasi-integritas.md). Verifikasi integritas dan avalanche effect | Hasher, Tamper, Batch | 0 |
 | P2. Identifikasi file yang menyamar | B2 | 1 |
 | P3. Collision dan pemilihan algoritma | C1 | 1 |
 | P4. Integritas dan keaslian | C2 | 2 |
