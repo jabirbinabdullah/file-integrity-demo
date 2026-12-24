@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   MAX_EVENTS,
+  MAX_EVIDENCE_BYTES,
   MAX_REPORT_BYTES,
   appendEvent,
   currentHolder,
@@ -8,6 +9,9 @@ import {
   reportSha256,
   reviewReport,
   serializeReport,
+  startReport,
+  tidy,
+  isFilled,
   type CustodyEvent,
   type CustodyReport,
 } from './custody';
@@ -300,5 +304,59 @@ describe('appendEvent', () => {
 describe('reportSha256', () => {
   it('matches a published SHA-256', async () => {
     expect(await reportSha256(utf8('abc'))).toBe(ABC);
+  });
+});
+
+describe('MAX_EVIDENCE_BYTES', () => {
+  it('is the 200 MB the form announces', () => {
+    expect(MAX_EVIDENCE_BYTES).toBe(209_715_200);
+  });
+});
+
+describe('tidy', () => {
+  it('trims and uses one Unicode form, so the same name compares equal', () => {
+    expect(tidy('  Jose\u0301 ')).toBe('Jos\u00e9');
+  });
+});
+
+describe('startReport', () => {
+  it('makes a report with the acquisition as its only entry', () => {
+    const made = startReport('KASUS-001', { name: 'bukti.txt', size: 3, sha256: ABC }, 'Ana', '', acquisition.at);
+    expect(made).toEqual(report([acquisition]));
+  });
+
+  it('keeps the note typed at acquisition', () => {
+    const made = startReport('KASUS-001', report().evidence, 'Ana', 'sealed bag', acquisition.at);
+    expect(made.events[0].note).toBe('sealed bag');
+  });
+
+  it('refuses a missing officer', () => {
+    expect(() => startReport('KASUS-001', report().evidence, ' ', '', acquisition.at)).toThrow(/entry 1: officer /);
+  });
+});
+
+describe('reviewReport and the clock', () => {
+  it('points out a time after the current time of this computer', () => {
+    expect(reviewReport(report([acquisition]), new Date('2026-01-05T02:00:00.000Z'))).toEqual([
+      expect.stringMatching(/^Entry 1: .*later than/),
+    ]);
+  });
+
+  // The app passes no time, so the default must be the real clock.
+  it('uses the current time when none is given', () => {
+    const future = { ...acquisition, at: '9999-01-01T00:00:00.000Z' };
+    expect(reviewReport(report([future]))).toEqual([expect.stringMatching(/^Entry 1: .*later than/)]);
+  });
+
+  it('accepts a time equal to the current time', () => {
+    expect(reviewReport(report([acquisition]), new Date(acquisition.at))).toEqual([]);
+  });
+});
+
+describe('isFilled', () => {
+  it('is false for blank and invisible text, which the report would refuse', () => {
+    expect(isFilled('  ')).toBe(false);
+    expect(isFilled('\u200B\u3164')).toBe(false);
+    expect(isFilled(' Ana ')).toBe(true);
   });
 });
