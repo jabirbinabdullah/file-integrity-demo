@@ -16,6 +16,7 @@ Aplikasi ini mendukung perkuliahan **Keamanan Komputer**, khususnya **Forensik D
 | File Type Inspector | *Magic number*, hex, dan peringatan nama file | Identifikasi file yang menyamar |
 | Collision Demo (di tab Matrix) | Pasangan file dengan hash lemah yang sama | *Collision* dan *preimage* |
 | HMAC & Signatures | HMAC-SHA-256, RSA-PSS, dan *fingerprint* kunci | Integritas, keaslian, dan *non-repudiation* |
+| Chain of Custody | Catatan akuisisi, serah terima, verifikasi ulang; laporan JSON bertanda tangan | Penanganan barang bukti dan batas log yang dapat disunting |
 
 Pada saat roadmap disusun, `npm run build` berhasil, `npm run lint` menghasilkan satu peringatan (`BatchVerifier.tsx`), dan belum ada pengujian otomatis maupun CI. Setelahnya Vitest dan satu tes hash ditambahkan; CI belum ada.
 
@@ -134,6 +135,7 @@ _Status: selesai. Lembar praktikum: [P4](docs/praktikum/P4-integritas-dan-keasli
 **Tujuan belajar:** mahasiswa dapat membandingkan hash, HMAC, dan tanda tangan digital, termasuk soal *non-repudiation*.
 
 ### B1. Simulasi chain of custody
+_Status: selesai. Lembar praktikum: [P5](docs/praktikum/P5-penanganan-barang-bukti.md)._
 - Catat identitas kasus, nama petugas, nama file, ukuran, hash, dan waktu saat akuisisi.
 - Catat setiap serah terima dan verifikasi ulang.
 - Ekspor dan impor laporan. Laporan dapat ditandatangani dengan hasil C2.
