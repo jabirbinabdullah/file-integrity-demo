@@ -26,7 +26,14 @@ interface Outcome {
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 const spaced = (hex: string) => hex.replace(/(.{4})(?=.)/g, '$1 ');
 
-export const SignaturePanel: React.FC<{ file: File | null; tooLarge: boolean }> = ({ file, tooLarge }) => {
+interface Props {
+  file: File | null;
+  tooLarge: boolean;
+  /** Where the file to sign comes from, as named in the description. */
+  source?: string;
+}
+
+export const SignaturePanel: React.FC<Props> = ({ file, tooLarge, source = 'the file chosen above' }) => {
   const [keys, setKeys] = useState(sessionKeys);
   const [pem, setPem] = useState<string>(sessionKeys?.pem ?? '');
   const [signature, setSignature] = useState<{ bytes: Uint8Array<ArrayBuffer>; signedFile: File | null } | null>(null); // signedFile: null when loaded
@@ -153,7 +160,7 @@ export const SignaturePanel: React.FC<{ file: File | null; tooLarge: boolean }> 
     <div className="glass-panel" style={{ padding: '24px' }}>
       <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'white', marginBottom: '8px' }}>Digital signature (RSA-PSS)</h3>
       <p style={{ ...muted, marginBottom: '16px' }}>
-        Only the private key can sign; anyone with the public key can verify. Uses the file chosen above.
+        Only the private key can sign; anyone with the public key can verify. Uses {source}.
       </p>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>

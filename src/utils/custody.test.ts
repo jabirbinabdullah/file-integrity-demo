@@ -1,4 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   MAX_EVENTS,
   MAX_EVIDENCE_BYTES,
@@ -15,6 +19,7 @@ import {
   type CustodyEvent,
   type CustodyReport,
 } from './custody';
+import { exportPublicKey, generateSigningKeys, signFile, verifyFile } from './signing';
 
 // Published SHA-256 digests of "abc" (FIPS 180 example) and of zero bytes.
 const ABC = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
@@ -358,5 +363,72 @@ describe('isFilled', () => {
     expect(isFilled('  ')).toBe(false);
     expect(isFilled('\u200B\u3164')).toBe(false);
     expect(isFilled(' Ana ')).toBe(true);
+  });
+});
+
+// The app keeps the report as one File, then downloads and signs that same object.
+describe('a signed report file', () => {
+  let dir: string;
+  let keys: CryptoKeyPair;
+  let file: File;
+  let signature: Uint8Array<ArrayBuffer>;
+  const path = (name: string) => join(dir, name);
+  const openssl = (...args: string[]) => execFileSync('openssl', args, { stdio: 'pipe' });
+  const asFile = (bytes: Uint8Array<ArrayBuffer>) => new File([bytes], 'custody-report-3.json');
+  const bytesOf = async (blob: Blob) => new Uint8Array(await blob.arrayBuffer());
+
+  /** What openssl says about these bytes and the signature of the original file. */
+  const opensslVerify = (bytes: Uint8Array): string => {
+    writeFileSync(path('report.json'), bytes);
+    try {
+      return openssl(
+        'dgst', '-sha256', '-sigopt', 'rsa_padding_mode:pss', '-sigopt', 'rsa_pss_saltlen:32',
+        '-verify', path('public.pem'), '-signature', path('report.sig'), path('report.json'),
+      ).toString();
+    } catch (err) {
+      return String((err as { stdout: Buffer }).stdout);
+    }
+  };
+
+  beforeAll(async () => {
+    dir = mkdtempSync(join(tmpdir(), 'custody-'));
+    keys = await generateSigningKeys();
+    file = asFile(serializeReport(report()));
+    signature = await signFile(file, keys.privateKey);
+    writeFileSync(path('public.pem'), await exportPublicKey(keys.publicKey));
+    writeFileSync(path('report.sig'), signature);
+  });
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  it('is accepted by the app and by openssl, and reads back as the same report', async () => {
+    expect(await verifyFile(file, keys.publicKey, signature)).toBe(true);
+    expect(opensslVerify(await bytesOf(file))).toContain('Verified OK');
+    expect(parseReport(await bytesOf(file))).toEqual(report());
+  });
+
+  it('is refused by both after one byte changes, although it still reads as a report', async () => {
+    const bytes = await bytesOf(file);
+    const at = text(bytes).indexOf('Budi') + 3; // all ASCII, so the text index is the byte index
+    bytes[at] = 'j'.charCodeAt(0);
+    expect(parseReport(bytes).events[1]).toMatchObject({ to: 'Budj' });
+    expect(await verifyFile(asFile(bytes), keys.publicKey, signature)).toBe(false);
+    expect(opensslVerify(bytes)).toContain('Verification failure');
+  });
+
+  it('is refused after only the spacing changes, so it must not be rewritten before checking', async () => {
+    const bytes = utf8(JSON.stringify(report()));
+    expect(await verifyFile(asFile(bytes), keys.publicKey, signature)).toBe(false);
+    expect(opensslVerify(bytes)).toContain('Verification failure');
+    expect(() => parseReport(bytes)).toThrow('layout');
+  });
+
+  it('stays valid after a newer report exists, which the old signature does not cover', async () => {
+    const hash = await reportSha256(await bytesOf(file));
+    const newer = serializeReport(appendEvent(report(), { ...handover, from: 'Budi', to: 'Cici' }, hash));
+    expect(await verifyFile(file, keys.publicKey, signature)).toBe(true);
+    expect(await verifyFile(asFile(newer), keys.publicKey, signature)).toBe(false);
+    writeFileSync(path('old.json'), await bytesOf(file));
+    const digest = openssl('dgst', '-sha256', '-r', path('old.json')).toString().split(' ')[0];
+    expect(parseReport(newer).previousReportSha256).toBe(digest);
   });
 });
