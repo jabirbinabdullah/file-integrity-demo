@@ -15,6 +15,7 @@ Aplikasi ini mendukung perkuliahan **Keamanan Komputer**, khususnya **Forensik D
 | Encryption Demo | AES-256-GCM dengan PBKDF2 | Kerahasiaan dan deteksi perubahan |
 | File Type Inspector | *Magic number*, hex, dan peringatan nama file | Identifikasi file yang menyamar |
 | Collision Demo (di tab Matrix) | Pasangan file dengan hash lemah yang sama | *Collision* dan *preimage* |
+| HMAC & Signatures | HMAC-SHA-256, RSA-PSS, dan *fingerprint* kunci | Integritas, keaslian, dan *non-repudiation* |
 
 Pada saat roadmap disusun, `npm run build` berhasil, `npm run lint` menghasilkan satu peringatan (`BatchVerifier.tsx`), dan belum ada pengujian otomatis maupun CI. Setelahnya Vitest dan satu tes hash ditambahkan; CI belum ada.
 
@@ -125,6 +126,7 @@ _Status: selesai. Lembar praktikum: [P3](docs/praktikum/P3-collision.md)._
 ## Tahap 2: Keaslian dan penanganan bukti
 
 ### C2. HMAC dan tanda tangan digital
+_Status: selesai. Lembar praktikum: [P4](docs/praktikum/P4-integritas-dan-keaslian.md)._
 - HMAC: integritas dengan kunci bersama.
 - Tanda tangan digital: buat pasangan kunci, tanda tangani, verifikasi, lalu ubah file.
 - Gunakan Web Crypto. Kunci hanya untuk demo.
