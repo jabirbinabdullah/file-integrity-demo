@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { exportPublicKey, fingerprint, generateSigningKeys, importPublicKey, signFile, verifyFile } from '../utils/signing';
+import { download } from '../utils/download';
 import { visibleName } from '../utils/fileSignature';
 import { field, muted } from './cryptoStyles';
 
@@ -24,15 +25,6 @@ interface Outcome {
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 const spaced = (hex: string) => hex.replace(/(.{4})(?=.)/g, '$1 ');
-
-function download(name: string, data: BlobPart, type: string) {
-  const url = URL.createObjectURL(new Blob([data], { type }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 export const SignaturePanel: React.FC<{ file: File | null; tooLarge: boolean }> = ({ file, tooLarge }) => {
   const [keys, setKeys] = useState(sessionKeys);

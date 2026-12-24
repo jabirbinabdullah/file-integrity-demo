@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Shield, FileCheck, Zap, Award, Terminal, Lock, KeyRound, FileSearch, PenTool } from 'lucide-react';
+import { Shield, FileCheck, Zap, Award, Terminal, Lock, KeyRound, FileSearch, PenTool, ClipboardList } from 'lucide-react';
 import { HasherIntro } from './components/HasherIntro';
 import { FileHasher } from './components/FileHasher';
 import { FileInspector } from './components/FileInspector';
@@ -9,9 +9,10 @@ import { BatchVerifier } from './components/BatchVerifier';
 import { AlgorithmComparison } from './components/AlgorithmComparison';
 import { TerminalGuide } from './components/TerminalGuide';
 import { EncryptionSandbox } from './components/EncryptionSandbox';
+import { CustodyLog } from './components/CustodyLog';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'hasher' | 'tamper' | 'batch' | 'compare' | 'terminal' | 'encrypt' | 'inspect' | 'sign'>('hasher');
+  const [activeTab, setActiveTab] = useState<'hasher' | 'tamper' | 'batch' | 'compare' | 'terminal' | 'encrypt' | 'inspect' | 'sign' | 'custody'>('hasher');
 
   // A file dropped beside a dropzone would otherwise be opened by the browser, running any script in it.
   useEffect(() => {
@@ -127,6 +128,12 @@ export default function App() {
           >
             <PenTool size={18} /> HMAC & Signatures
           </button>
+          <button
+            className={`tab-btn ${activeTab === 'custody' ? 'active' : ''}`}
+            onClick={() => setActiveTab('custody')}
+          >
+            <ClipboardList size={18} /> Chain of Custody
+          </button>
         </nav>
 
         {/* Tab Views */}
@@ -138,6 +145,7 @@ export default function App() {
         {activeTab === 'encrypt' && <EncryptionSandbox />}
         {activeTab === 'inspect' && <FileInspector />}
         {activeTab === 'sign' && <SignatureDemo />}
+        {activeTab === 'custody' && <CustodyLog />}
       </main>
 
       {/* Footer */}

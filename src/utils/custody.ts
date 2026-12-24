@@ -9,6 +9,8 @@ import { bufToHex } from './hashUtils';
 /** Checked before reading; MAX_EVENTS entries of the longest text stay below it. */
 export const MAX_REPORT_BYTES = 1024 * 1024;
 export const MAX_EVENTS = 200;
+/** Largest evidence file the form accepts. A report may still state a larger size. */
+export const MAX_EVIDENCE_BYTES = 200 * 1024 * 1024;
 const MAX_NAME = 255;
 const MAX_PERSON = 100;
 const MAX_NOTE = 500;
@@ -51,10 +53,12 @@ function string(value: unknown, max: number, where: string): string {
   return value;
 }
 
+// trim() keeps zero-width and other blank look-alikes, so they are removed first.
+export const isFilled = (text: string) => text.replace(HIDDEN, '').trim() !== '';
+
 function filled(value: unknown, max: number, where: string): string {
   const result = string(value, max, where);
-  // trim() keeps zero-width and other blank look-alikes, so they are removed first.
-  if (!result.replace(HIDDEN, '').trim()) throw new Error(`${where} must not be empty`);
+  if (!isFilled(result)) throw new Error(`${where} must not be empty`);
   return result;
 }
 
@@ -139,6 +143,20 @@ function validate(value: unknown): CustodyReport {
 
 const layout = (report: CustodyReport) => JSON.stringify(report, null, 2) + '\n';
 
+/** For names typed into the form, so the same name typed twice compares equal. */
+export const tidy = (text: string) => text.normalize('NFC').trim();
+
+export function startReport(caseId: string, evidence: Evidence, officer: string, note: string, at: string): CustodyReport {
+  return validate({
+    format: 'custody-simulation',
+    version: 1,
+    caseId,
+    previousReportSha256: null,
+    evidence,
+    events: [{ type: 'acquisition', at, officer, note }],
+  });
+}
+
 /** The bytes to download and sign. */
 export function serializeReport(report: CustodyReport): Uint8Array<ArrayBuffer> {
   return new TextEncoder().encode(layout(validate(report)));
@@ -179,11 +197,12 @@ export function currentHolder(report: CustodyReport): string {
 }
 
 /** Things that do not add up. They are shown, not refused: the record should keep what was seen. */
-export function reviewReport(report: CustodyReport): string[] {
+export function reviewReport(report: CustodyReport, now = new Date()): string[] {
   const warnings: string[] = [];
   report.events.forEach((e, index) => {
     const warn = (text: string) => warnings.push(`Entry ${index + 1}: ${text}`);
     if (index > 0 && e.at < report.events[index - 1].at) warn('its time is earlier than the entry before it.');
+    if (new Date(e.at) > now) warn('its time is later than the current time on this computer.');
     if (e.type === 'handover' && e.from !== currentHolder({ ...report, events: report.events.slice(0, index) })) {
       warn('the person handing over is not the holder recorded so far.');
     }
