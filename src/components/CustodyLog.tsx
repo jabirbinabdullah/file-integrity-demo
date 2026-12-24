@@ -3,9 +3,11 @@ import { ClipboardList } from 'lucide-react';
 import {
   MAX_EVENTS,
   MAX_EVIDENCE_BYTES,
+  MAX_REPORT_BYTES,
   appendEvent,
   currentHolder,
   isFilled,
+  parseReport,
   reportSha256,
   reviewReport,
   serializeReport,
@@ -18,15 +20,25 @@ import { download } from '../utils/download';
 import { visibleName } from '../utils/fileSignature';
 import { computeFileHashes } from '../utils/hashUtils';
 import { field, muted } from './cryptoStyles';
+import { SignaturePanel } from './SignaturePanel';
 
 interface Session {
   report: CustodyReport | null;
-  /** SHA-256 of the report file last downloaded. */
+  /** SHA-256 of the report file last imported or downloaded. */
   lastFileSha256: string | null;
+  /** The imported or downloaded bytes, kept while they still match the record. This is what gets signed. */
+  reportFile: File | null;
+  /** How many entries came from an imported file; 0 if the record was started here. */
+  importedEntries: number;
 }
 
+const EMPTY: Session = { report: null, lastFileSha256: null, reportFile: null, importedEntries: 0 };
+
 // Kept outside the component so switching tabs does not lose the record. A reload does.
-let session: Session = { report: null, lastFileSha256: null };
+let session = EMPTY;
+
+const reportFileOf = (bytes: Uint8Array<ArrayBuffer>, report: CustodyReport) =>
+  new File([bytes], `custody-report-${report.events.length}.json`, { type: 'application/json' });
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -43,7 +55,8 @@ const Shown: React.FC<{ text: string }> = ({ text }) => (
   </bdo>
 );
 
-const Entry: React.FC<{ entry: CustodyEvent; report: CustodyReport }> = ({ entry, report }) => (
+// `imported` entries were not checked on this page, so their result is worded as what the file records.
+const Entry: React.FC<{ entry: CustodyEvent; report: CustodyReport; imported: boolean }> = ({ entry, report, imported }) => (
   <li style={{ ...muted, marginBottom: '12px' }}>
     <strong style={{ color: 'white' }}>{entry.type.toUpperCase()}</strong> at {entry.at}
     <br />
@@ -60,9 +73,9 @@ const Entry: React.FC<{ entry: CustodyEvent; report: CustodyReport }> = ({ entry
       <>
         <br />
         {entry.sha256 === report.evidence.sha256 && entry.size === report.evidence.size ? (
-          <span className="badge badge-success">MATCH</span>
+          <span className={`badge ${imported ? 'badge-info' : 'badge-success'}`}>{imported ? 'RECORDED AS MATCH' : 'MATCH'}</span>
         ) : (
-          <span className="badge badge-danger">MISMATCH</span>
+          <span className="badge badge-danger">{imported ? 'RECORDED AS MISMATCH' : 'MISMATCH'}</span>
         )}{' '}
         {entry.size} bytes, <code style={{ overflowWrap: 'anywhere' }}>{entry.sha256}</code>
       </>
@@ -76,7 +89,19 @@ const Entry: React.FC<{ entry: CustodyEvent; report: CustodyReport }> = ({ entry
   </li>
 );
 
-const FilePicker: React.FC<{ file: File | null; onPick: (file: File) => void }> = ({ file, onPick }) => {
+interface PickerProps {
+  file: File | null;
+  onPick: (file: File) => void;
+  button?: string;
+  hint?: string;
+}
+
+const FilePicker: React.FC<PickerProps> = ({
+  file,
+  onPick,
+  button = 'Choose evidence file',
+  hint = 'none chosen (up to 200 MB)',
+}) => {
   const input = useRef<HTMLInputElement>(null);
   return (
     <div style={{ ...muted, marginBottom: '12px' }}>
@@ -91,15 +116,16 @@ const FilePicker: React.FC<{ file: File | null; onPick: (file: File) => void }> 
         }}
       />
       <button type="button" className="btn btn-secondary" onClick={() => input.current?.click()}>
-        Choose evidence file
+        {button}
       </button>{' '}
-      {file ? <Shown text={file.name} /> : 'none chosen (up to 200 MB)'}
+      {file ? <Shown text={file.name} /> : hint}
     </div>
   );
 };
 
 export const CustodyLog: React.FC = () => {
-  const [report, setReport] = useState(session.report);
+  const [record, setRecord] = useState(session);
+  const { report, lastFileSha256, reportFile, importedEntries } = record;
   const [caseId, setCaseId] = useState('');
   const [officer, setOfficer] = useState('');
   const [receiver, setReceiver] = useState('');
@@ -114,9 +140,18 @@ export const CustodyLog: React.FC = () => {
   // Leaving the tab stops a running hash, so nothing is recorded behind the user's back.
   useEffect(() => () => running.current?.abort(), []);
 
-  const save = (next: CustodyReport | null, lastFileSha256 = session.lastFileSha256) => {
-    session = { report: next, lastFileSha256 };
-    setReport(next);
+  const save = (changes: Partial<Session>) => {
+    session = { ...session, ...changes };
+    setRecord(session);
+  };
+
+  const clearForm = () => {
+    setCaseId('');
+    setOfficer('');
+    setReceiver('');
+    setVerifier('');
+    setFile(null);
+    setNote('');
   };
 
   const pick = (picked: File) => {
@@ -130,7 +165,7 @@ export const CustodyLog: React.FC = () => {
    * Hashes the chosen file, then passes what was observed on. NOT CHECKED means it could not be
    * read; NOT RECORDED means it was read but the entry was refused.
    */
-  const observe = async (record: (size: number, sha256: string, at: string) => void) => {
+  const observe = async (addEntry: (size: number, sha256: string, at: string) => void) => {
     const chosen = file!;
     const controller = new AbortController();
     running.current = controller;
@@ -143,7 +178,7 @@ export const CustodyLog: React.FC = () => {
       controller.signal.throwIfAborted();
       try {
         // The time is when the hash was finished, taken from this computer's clock.
-        record(chosen.size, sha256, new Date().toISOString());
+        addEntry(chosen.size, sha256, new Date().toISOString());
         setFile(null);
         setNote('');
       } catch (err) {
@@ -161,7 +196,7 @@ export const CustodyLog: React.FC = () => {
 
   const acquire = () =>
     observe((size, sha256, at) => {
-      save(startReport(tidy(caseId), { name: file!.name, size, sha256 }, tidy(officer), note.trim(), at), null);
+      save({ ...EMPTY, report: startReport(tidy(caseId), { name: file!.name, size, sha256 }, tidy(officer), note.trim(), at) });
       setOutcome({ badge: 'info', label: 'RECORDED', text: 'Acquisition recorded.' });
     });
 
@@ -172,14 +207,22 @@ export const CustodyLog: React.FC = () => {
         { type: 'verification', at, officer: tidy(verifier), size, sha256, note: note.trim() },
         session.lastFileSha256
       );
-      save(next);
+      save({ report: next, reportFile: null });
       setOutcome(
         sha256 === report!.evidence.sha256 && size === report!.evidence.size
-          ? { badge: 'success', label: 'MATCH', text: 'Same content as at acquisition. Recorded.' }
+          ? {
+              badge: 'success',
+              label: 'MATCH',
+              text: session.importedEntries
+                ? 'Same content as the SHA-256 stated in the imported report. That does not show the report is genuine. Recorded.'
+                : 'Same content as at acquisition. Recorded.',
+            }
           : {
               badge: 'danger',
               label: 'MISMATCH',
-              text: 'The content differs from the acquired file: it changed, or another file was chosen. This was recorded too.',
+              text: `The content differs from ${
+                session.importedEntries ? 'the SHA-256 or size stated in the imported report' : 'the acquired file'
+              }: it changed, or another file was chosen. This was recorded too.`,
             }
       );
     });
@@ -193,7 +236,7 @@ export const CustodyLog: React.FC = () => {
         to: tidy(receiver),
         note: note.trim(),
       };
-      save(appendEvent(report!, entry, session.lastFileSha256));
+      save({ report: appendEvent(report!, entry, session.lastFileSha256), reportFile: null });
       setReceiver('');
       setNote('');
       setOutcome({ badge: 'info', label: 'RECORDED', text: 'Handover recorded.' });
@@ -202,36 +245,69 @@ export const CustodyLog: React.FC = () => {
     }
   };
 
-  const downloadReport = async () => {
+  /** Reads or writes a report file. Leaving the tab aborts it, so it cannot change a newer record. */
+  const transfer = async (failure: string, work: (signal: AbortSignal) => Promise<void>) => {
+    if (running.current) return; // a file dialog opened earlier can return during other work
+    const controller = new AbortController();
+    running.current = controller;
+    setOutcome(null);
     setBusy(true);
     try {
-      const bytes = serializeReport(report!);
-      const hash = await reportSha256(bytes);
-      const name = `custody-report-${report!.events.length}.json`;
-      download(name, bytes, 'application/json');
-      // Only the hash: the record itself may have moved on while this was running.
-      session = { ...session, lastFileSha256: hash };
-      setOutcome({
-        badge: 'info',
-        label: 'DOWNLOAD STARTED',
-        text: `${name}, SHA-256 ${hash}. The next entry will refer to this value; check that the file was saved.`,
-      });
+      await work(controller.signal);
     } catch (err) {
-      failed('NOT DOWNLOADED', err);
+      if (!controller.signal.aborted) failed(failure, err);
     } finally {
+      running.current = null;
       setBusy(false);
     }
   };
 
+  const downloadReport = () =>
+    transfer('NOT DOWNLOADED', async (signal) => {
+      let { reportFile: out, lastFileSha256: hash } = session;
+      if (!out) {
+        const bytes = serializeReport(report!);
+        hash = await reportSha256(bytes);
+        signal.throwIfAborted();
+        out = reportFileOf(bytes, report!);
+        save({ reportFile: out, lastFileSha256: hash });
+      }
+      download(out.name, out, 'application/json');
+      setOutcome({
+        badge: 'info',
+        label: 'DOWNLOAD STARTED',
+        text: `${out.name}, SHA-256 ${hash}. The next entry will refer to this value; check that the file was saved.`,
+      });
+    });
+
+  // The bytes are read once; parsing, the hash and any signature check all use those same bytes.
+  const importReport = (picked: File) =>
+    transfer('NOT IMPORTED', async (signal) => {
+      if (picked.size > MAX_REPORT_BYTES) throw new Error('The report is larger than 1 MiB');
+      const bytes = new Uint8Array(await picked.arrayBuffer());
+      if (bytes.length !== picked.size) throw new Error('The file changed or could not be read completely');
+      const next = parseReport(bytes);
+      const hash = await reportSha256(bytes);
+      signal.throwIfAborted();
+      const typed = file !== null || [caseId, officer, receiver, verifier, note].some((value) => value !== '');
+      if (
+        (session.report || typed) &&
+        !window.confirm('Replace what is on this page with the imported report? Anything not downloaded or recorded is lost.')
+      ) {
+        setOutcome({ badge: 'info', label: 'CANCELLED', text: 'Nothing was imported.' });
+        return;
+      }
+      // The same bytes keep the same File, so a signature made for it can still be downloaded.
+      const kept = session.lastFileSha256 === hash ? session.reportFile : null;
+      save({ report: next, lastFileSha256: hash, reportFile: kept ?? reportFileOf(bytes, next), importedEntries: next.events.length });
+      clearForm();
+      setOutcome({ badge: 'info', label: 'IMPORTED', text: 'The report format was read. Importing checks no signature.' });
+    });
+
   const startOver = () => {
     if (!window.confirm('Erase the record on this page? Anything not downloaded is lost.')) return;
-    save(null, null);
-    setCaseId('');
-    setOfficer('');
-    setReceiver('');
-    setVerifier('');
-    setFile(null);
-    setNote('');
+    save(EMPTY);
+    clearForm();
     setOutcome(null);
   };
 
@@ -255,11 +331,16 @@ export const CustodyLog: React.FC = () => {
           A learning exercise, not legal evidence. Names are typed and not checked, times come from this computer&apos;s clock,
           and anyone holding a downloaded report can edit it. Use made-up names and data. The record stays when you switch tabs
           and is lost when the page is reloaded, so download it to keep it. Switching tabs while a file is being hashed cancels it,
-          and nothing is recorded.
+          and nothing is recorded. It also discards anything typed but not recorded, and any signature not downloaded.
         </p>
       </div>
 
       <fieldset disabled={busy} style={{ border: 0, padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '24px', minWidth: 0 }}>
+        <div className="glass-panel" style={panel}>
+          <h3 style={heading}>Continue from a report file</h3>
+          <FilePicker file={null} onPick={importReport} button="Import report" hint="a downloaded .json report, up to 1 MiB" />
+        </div>
+
         {!report ? (
           <form
             className="glass-panel"
@@ -291,10 +372,19 @@ export const CustodyLog: React.FC = () => {
                 <br />
                 Recorded holder: <Shown text={currentHolder(report)} />
               </p>
+              {importedEntries > 0 && (
+                <p style={muted}>
+                  <span className="badge badge-warning">IMPORTED</span>{' '}
+                  {importedEntries === 1 ? 'Entry 1' : `Entries 1 to ${importedEntries}`} came from a report file. The app read its
+                  format only; that does not check a signature. Unless a signature you received for that file showed VALID with the
+                  signer&apos;s key, confirmed by its fingerprint, treat {importedEntries === 1 ? 'it' : 'them'} as unsigned. Signing
+                  it yourself does not show where {importedEntries === 1 ? 'it' : 'they'} came from.
+                </p>
+              )}
               <h3 style={{ ...heading, marginTop: '16px' }}>Entries</h3>
               <ol style={{ paddingLeft: '20px' }}>
                 {report.events.map((entry, index) => (
-                  <Entry key={index} entry={entry} report={report} />
+                  <Entry key={index} entry={entry} report={report} imported={index < importedEntries} />
                 ))}
               </ol>
               {warnings.length > 0 ? (
@@ -314,7 +404,25 @@ export const CustodyLog: React.FC = () => {
                   Start a new record
                 </button>
               </div>
+              {reportFile ? (
+                <p style={{ ...muted, marginTop: '16px', overflowWrap: 'anywhere' }}>
+                  Report file: <code style={{ color: 'white' }}>{reportFile.name}</code>
+                  <br />
+                  SHA-256: <code style={{ color: 'white' }}>{lastFileSha256}</code>
+                  <br />
+                  A signature covers only this file. An older report with a valid signature still passes, even if newer entries
+                  exist elsewhere. Ask the signer how many entries the latest report has, or for its SHA-256. Download the signature
+                  before adding an entry or switching tabs.
+                </p>
+              ) : (
+                <p style={{ ...muted, marginTop: '16px' }}>To sign this report or check its signature, download it first.</p>
+              )}
             </div>
+
+            {reportFile && (
+              // A new file gets a new panel, so an old signature or result cannot be read as belonging to it.
+              <SignaturePanel key={lastFileSha256} file={reportFile} tooLarge={false} source="the report file named above" />
+            )}
 
             <div className="glass-panel" style={panel}>
               <h3 style={heading}>Add an entry</h3>
