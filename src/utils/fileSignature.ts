@@ -76,7 +76,7 @@ export function extensionOf(filename: string): string {
 
 // Control, zero-width and text-direction characters (U+202E can make "fdp.exe" read as "exe.pdf").
 // Also blank look-alikes that can push the real extension out of sight.
-const HIDDEN = /[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2800\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]/gu;
+export const HIDDEN = /[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2800\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]/gu;
 
 /** Makes hidden characters visible, for showing a filename safely. */
 export function visibleName(filename: string): string {
