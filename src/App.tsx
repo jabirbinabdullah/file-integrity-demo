@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Shield, FileCheck, Zap, Award, Terminal, Lock, KeyRound, FileSearch, PenTool, ClipboardList } from 'lucide-react';
+import { Shield, FileCheck, Zap, Award, Terminal, Lock, KeyRound, FileSearch, PenTool, ClipboardList, Puzzle } from 'lucide-react';
 import { HasherIntro } from './components/HasherIntro';
 import { FileHasher } from './components/FileHasher';
 import { FileInspector } from './components/FileInspector';
@@ -10,9 +10,10 @@ import { AlgorithmComparison } from './components/AlgorithmComparison';
 import { TerminalGuide } from './components/TerminalGuide';
 import { EncryptionSandbox } from './components/EncryptionSandbox';
 import { CustodyLog } from './components/CustodyLog';
+import { Challenge } from './components/Challenge';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'hasher' | 'tamper' | 'batch' | 'compare' | 'terminal' | 'encrypt' | 'inspect' | 'sign' | 'custody'>('hasher');
+  const [activeTab, setActiveTab] = useState<'hasher' | 'tamper' | 'batch' | 'compare' | 'terminal' | 'encrypt' | 'inspect' | 'sign' | 'custody' | 'challenge'>('hasher');
 
   // A file dropped beside a dropzone would otherwise be opened by the browser, running any script in it.
   useEffect(() => {
@@ -134,6 +135,12 @@ export default function App() {
           >
             <ClipboardList size={18} /> Chain of Custody
           </button>
+          <button
+            className={`tab-btn ${activeTab === 'challenge' ? 'active' : ''}`}
+            onClick={() => setActiveTab('challenge')}
+          >
+            <Puzzle size={18} /> Challenge
+          </button>
         </nav>
 
         {/* Tab Views */}
@@ -146,6 +153,7 @@ export default function App() {
         {activeTab === 'inspect' && <FileInspector />}
         {activeTab === 'sign' && <SignatureDemo />}
         {activeTab === 'custody' && <CustodyLog />}
+        {activeTab === 'challenge' && <Challenge />}
       </main>
 
       {/* Footer */}

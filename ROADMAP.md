@@ -17,6 +17,7 @@ Aplikasi ini mendukung perkuliahan **Keamanan Komputer**, khususnya **Forensik D
 | Collision Demo (di tab Matrix) | Pasangan file dengan hash lemah yang sama | *Collision* dan *preimage* |
 | HMAC & Signatures | HMAC-SHA-256, RSA-PSS, dan *fingerprint* kunci | Integritas, keaslian, dan *non-repudiation* |
 | Chain of Custody | Catatan akuisisi, serah terima, verifikasi ulang; laporan JSON bertanda tangan | Penanganan barang bukti dan batas log yang dapat disunting |
+| Challenge | Kasus latihan: dua manifest, tanda tangan, dan jenis file | Menarik kesimpulan sebatas bukti |
 
 Pada saat roadmap disusun, `npm run build` berhasil, `npm run lint` menghasilkan satu peringatan (`BatchVerifier.tsx`), dan belum ada pengujian otomatis maupun CI. Setelahnya Vitest dan satu tes hash ditambahkan; CI belum ada.
 
@@ -158,6 +159,7 @@ Disusun bersamaan dengan tiap modul, lalu dirapikan di tahap ini. Setiap lembar 
 | P5. Penanganan barang bukti | B1 | 2 |
 
 ### D2. Tantangan "temukan file yang dimanipulasi"
+_Status: selesai. Lembar praktikum: [P6](docs/praktikum/P6-temukan-manipulasi.md)._
 - Skenario kasus yang menggabungkan manifest, *signature* file, dan tanda tangan digital.
 - Umpan balik beserta penjelasan setelah jawaban dikirim.
 - Ditujukan untuk latihan. Karena semuanya berjalan di browser, kunci jawaban dapat dibaca mahasiswa, sehingga tidak cocok untuk ujian bernilai.
