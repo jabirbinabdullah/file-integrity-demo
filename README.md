@@ -24,6 +24,7 @@ When downloading software releases, operating system ISOs, or sensitive financia
 - **Collision Demo**: In the MD5 vs SHA Matrix tab, replay published MD5 and SHA-1 collisions or compare two of your own files. Lab sheet: [P3](docs/praktikum/P3-collision.md).
 - **HMAC & Signatures**: Create and verify HMAC-SHA-256 tags and RSA-PSS signatures with demo keys, compare key fingerprints, and check the results with `openssl`. Files up to 200 MB. Lab sheet: [P4](docs/praktikum/P4-integritas-dan-keaslian.md).
 - **Chain of Custody (simulation)**: Record acquisition, handover and re-verification of one item of evidence, download the report as JSON, import it again, and sign it or check its signature. A learning exercise, not legal evidence. Lab sheet: [P5](docs/praktikum/P5-penanganan-barang-bukti.md).
+- **Challenge**: Practice finding the manipulated file using manifests, file signatures and a digital signature, with feedback. Answers are readable in the code, so it is not for graded exams. Lab sheet: [P6](docs/praktikum/P6-temukan-manipulasi.md).
 - **CLI Toolkit**: Standalone Python and Bash scripts included for command-line usage.
 
 ---
