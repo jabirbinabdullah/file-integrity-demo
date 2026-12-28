@@ -10,7 +10,7 @@ Setelah praktikum, mahasiswa dapat menggabungkan manifest hash, tanda tangan dig
 ## Kasus
 Anda menerima lima file, dua manifest yang saling berbeda, satu tanda tangan (`manifest.sig`), dan satu kunci publik (`public.pem`). Semua data buatan.
 
-*Fingerprint* kunci publik pengirim, diterima dari dosen secara terpisah:
+*Fingerprint* kunci publik pengirim, diterima dari dosen secara terpisah (dalam latihan ini jalur terpisah hanya disimulasikan, karena lembar ini disimpan bersama aplikasi):
 
 ```
 c5904a22b60b68a3e11780fa66ba81ecdd7f4ef71fcdd34611371e3cb407ab85

@@ -143,14 +143,14 @@ export const Challenge: React.FC = () => {
       </form>
 
       <div role="status" style={{ color: 'white' }}>
-        {submitted && `${findings.filter((f) => f.correct).length} of ${findings.length} findings are supported by the evidence.`}
+        {submitted && `${findings.filter((f) => f.correct).length} of ${findings.length} answers are correct.`}
       </div>
       {submitted && (
         <div className="glass-panel" style={panel} data-testid="feedback">
           <h3 style={heading}>Feedback</h3>
           {findings.map((f) => (
             <div key={f.label} style={{ borderTop: '1px solid var(--border-color)', padding: '10px 0' }}>
-              <span className={`badge ${f.correct ? 'badge-success' : 'badge-danger'}`}>{f.correct ? 'SUPPORTED' : 'CHECK AGAIN'}</span>{' '}
+              <span className={`badge ${f.correct ? 'badge-success' : 'badge-danger'}`}>{f.correct ? 'CORRECT' : 'CHECK AGAIN'}</span>{' '}
               <span style={{ color: 'white', fontSize: '0.9rem' }}>{f.label}</span>
               <p style={{ ...muted, marginTop: '4px' }}>{f.why}</p>
             </div>
