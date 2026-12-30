@@ -13,7 +13,7 @@ Setelah praktikum, mahasiswa dapat:
 - Jalankan aplikasi (`npm run dev`) lewat `localhost`, lalu buka tab **HMAC & Signatures**. Web Crypto hanya tersedia di `localhost` atau HTTPS.
 - Untuk verifikasi di luar aplikasi diperlukan `openssl`. Di Windows, gunakan Git Bash.
 - Buat file teks `bukti.txt` berisi beberapa baris data buatan. Jangan memakai data asli.
-- Semua kunci adalah kunci demo. Pasangan kunci hilang saat halaman dimuat ulang. Pindah tab menghapus file terpilih, isian HMAC, tanda tangan yang dimuat, *fingerprint* yang diisi, dan kunci publik orang lain yang ditempel. Pasangan kunci Anda sendiri tetap ada.
+- Semua kunci adalah kunci demo. Pasangan kunci hilang saat halaman dimuat ulang. Pindah tab menghapus file terpilih, isian HMAC, tanda tangan yang dimuat, *fingerprint* yang diisi, dan kunci publik orang lain yang ditempel. Pasangan kunci Anda sendiri tetap ada sampai Anda mengklik **Forget keys** (tombol ini hanya menghapus pasangan kunci tanda tangan; di komputer bersama, tutup atau muat ulang semua tab aplikasi setelah semua unduhan disimpan, agar isian kunci HMAC ikut hilang). Pindah tab saat kunci sedang dibuat membatalkan pembuatannya. Mengganti atau menghapus kunci meminta konfirmasi; unduh dulu kunci publik jika masih diperlukan.
 
 ## Bagian 1: Hash
 1. Di tab **File Hasher & Verifier**, catat SHA-256 `bukti.txt`.
@@ -40,7 +40,7 @@ Setelah praktikum, mahasiswa dapat:
    ```
 
 ## Bagian 4: Mengganti kunci publik
-1. B berperan sebagai penyerang: ubah file, buat pasangan kunci baru (**Generate key pair**), tandatangani file yang diubah, lalu unduh kunci publik dan tanda tangannya.
+1. B berperan sebagai penyerang: ubah file, buat pasangan kunci baru (**Generate key pair**, klik **OK** jika diminta konfirmasi), tandatangani file yang diubah, lalu unduh kunci publik dan tanda tangannya.
 2. A berperan sebagai penerima: muat ketiganya dan verifikasi, pertama tanpa *fingerprint*, lalu dengan *fingerprint* asli milik A.
 
 ## Lembar catatan

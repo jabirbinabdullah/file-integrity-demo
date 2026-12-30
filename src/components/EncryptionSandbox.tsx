@@ -85,7 +85,7 @@ export const EncryptionSandbox: React.FC = () => {
           <span style={{ fontWeight: 600, color: 'white', fontSize: '0.95rem' }}>1. Encrypt a Message</span>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '16px' }}>
           <div>
             <label style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Plaintext Message</label>
             <textarea

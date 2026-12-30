@@ -111,7 +111,7 @@ export const BatchVerifier: React.FC = () => {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       {/* Manifest Input Section */}
       <div className="glass-panel" style={{ padding: '24px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
           <div>
             <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'white', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <FileCheck size={22} color="var(--accent-cyan)" /> Batch Manifest Verifier (sha256sum / checksums.txt)
@@ -125,7 +125,7 @@ export const BatchVerifier: React.FC = () => {
           </button>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '20px' }}>
           {/* Manifest Editor */}
           <div>
             <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '6px' }}>
@@ -208,7 +208,7 @@ export const BatchVerifier: React.FC = () => {
         </div>
 
         {notices.map((notice) => (
-          <div key={notice} className="badge badge-warning" style={{ display: 'flex', marginTop: '12px', padding: '8px 12px', whiteSpace: 'pre-wrap', textTransform: 'none' }}>
+          <div key={notice} className="badge badge-warning" style={{ display: 'flex', marginTop: '12px', padding: '8px 12px', whiteSpace: 'pre-wrap', textTransform: 'none', overflowWrap: 'anywhere' }}>
             <AlertCircle size={14} /> {notice}
           </div>
         ))}
@@ -224,7 +224,7 @@ export const BatchVerifier: React.FC = () => {
         <div className="glass-panel" style={{ padding: '24px' }}>
           {/* Summary Cards */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
-            <div style={{ display: 'flex', gap: '12px' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
               <div className="badge badge-info" style={{ padding: '8px 16px', fontSize: '0.85rem' }}>
                 Total: {results.length} Entries
               </div>
@@ -243,7 +243,7 @@ export const BatchVerifier: React.FC = () => {
             </div>
 
             {/* Filters */}
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
               <Filter size={16} color="var(--text-muted)" />
               {(['ALL', 'PASS', 'FAIL', 'MISSING', 'ERROR'] as const).map((f) => (
                 <button

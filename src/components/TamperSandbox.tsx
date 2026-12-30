@@ -65,11 +65,11 @@ export const TamperSandbox: React.FC = () => {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       {/* Intro Panel */}
       <div className="glass-panel" style={{ padding: '24px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '12px' }}>
           <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'white', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Zap size={22} color="var(--accent-amber)" /> Tamper Simulation & Avalanche Effect
           </h2>
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
             {(['sha256', 'md5', 'sha512'] as const).map((a) => (
               <button
                 key={a}
@@ -107,7 +107,7 @@ export const TamperSandbox: React.FC = () => {
       </div>
 
       {/* Live Side-by-Side Editor & Hashes */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '20px' }}>
         {/* Original Reference Box */}
         <div className="glass-panel" style={{ padding: '20px', border: '1px solid rgba(59, 130, 246, 0.3)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
@@ -215,7 +215,7 @@ export const TamperSandbox: React.FC = () => {
           <Cpu size={18} color="var(--accent-purple)" /> Avalanche Analysis & Bit Flip Statistics
         </h3>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '16px' }}>
           <div style={{ background: 'rgba(15,23,42,0.5)', padding: '16px', borderRadius: '12px', textAlign: 'center' }}>
             <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '4px' }}>Integrity State</div>
             <div style={{ fontSize: '1.1rem', fontWeight: 700, color: isMatch ? '#34d399' : '#fb7185' }}>

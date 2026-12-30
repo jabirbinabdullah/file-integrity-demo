@@ -26,6 +26,8 @@ export const HasherIntro: React.FC<HasherIntroProps> = ({ onStartDemo }) => {
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '12px',
           cursor: 'pointer',
           userSelect: 'none',
         }}
@@ -47,7 +49,7 @@ export const HasherIntro: React.FC<HasherIntroProps> = ({ onStartDemo }) => {
             <BookOpen size={24} />
           </div>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
               <h2 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'white' }}>
                 Welcome to File Integrity Studio
               </h2>
@@ -77,7 +79,7 @@ export const HasherIntro: React.FC<HasherIntroProps> = ({ onStartDemo }) => {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
               gap: '20px',
               marginBottom: '24px',
             }}
@@ -176,7 +178,7 @@ export const HasherIntro: React.FC<HasherIntroProps> = ({ onStartDemo }) => {
               <Sparkles size={16} /> How to Use This Studio in 3 Easy Steps:
             </h3>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '16px' }}>
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
                 <span style={{ background: 'var(--accent-cyan)', color: '#090d16', fontWeight: 800, width: '24px', height: '24px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.8rem', flexShrink: 0 }}>
                   1
@@ -222,7 +224,7 @@ export const HasherIntro: React.FC<HasherIntroProps> = ({ onStartDemo }) => {
               <span>100% Privacy Protected: Files never leave your device (processed locally in your browser).</span>
             </div>
 
-            <div style={{ display: 'flex', gap: '10px' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
               <button
                 className="btn btn-primary"
                 onClick={() => onStartDemo('hasher')}
