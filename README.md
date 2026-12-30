@@ -140,4 +140,4 @@ chmod +x scripts/verify_integrity.sh
 
 ## 📜 License
 
-Distributed under the MIT License. Feel free to modify and reuse.
+Distributed under the [MIT License](LICENSE), Copyright (c) 2026 Adkhan Sholeh. Feel free to modify and reuse.
