@@ -4,8 +4,8 @@ An interactive, high-performance web application and CLI toolkit designed to dem
 
 ![License](https://img.shields.io/badge/License-MIT-blue.svg)
 ![React](https://img.shields.io/badge/React-19.0-61dafb.svg)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue.svg)
-![Vite](https://img.shields.io/badge/Vite-6.0-646cff.svg)
+![TypeScript](https://img.shields.io/badge/TypeScript-6.0-blue.svg)
+![Vite](https://img.shields.io/badge/Vite-8-646cff.svg)
 ![Web Crypto API](https://img.shields.io/badge/Security-Client--Side%20Web%20Crypto-emerald.svg)
 
 ---
@@ -34,12 +34,12 @@ When downloading software releases, operating system ISOs, or sensitive financia
 ### 1. Web Application
 
 #### Prerequisites
-- Node.js v18+ and npm v9+
+- Node.js 20.19+ or 22.12+, and npm
 
 #### Installation & Execution
 ```bash
 # Clone or navigate to project directory
-cd /home/adkhan/projects/file-integrity-demo
+cd file-integrity-demo
 
 # Install dependencies
 npm install
@@ -99,16 +99,19 @@ chmod +x scripts/verify_integrity.sh
 │   ├── App.tsx                  # Main layout, tab navigation, header
 │   ├── index.css                # Dark mode design system & utilities
 │   ├── main.tsx                 # React DOM mount point
-│   ├── components/
-│   │   ├── HasherIntro.tsx      # Beginner-friendly guide & conceptual introduction
-│   │   ├── FileHasher.tsx       # Drag-and-drop single file hasher & expected hash checker
-│   │   ├── TamperSandbox.tsx    # Live text editor with Avalanche Effect bit statistics
-│   │   ├── BatchVerifier.tsx    # Multi-file manifest audit table (checksums.txt / sha256sum)
-│   │   ├── AlgorithmComparison.tsx # Comparison matrix (MD5 vs SHA-1 vs SHA-256 vs SHA-512 vs CRC32)
-│   │   ├── TerminalGuide.tsx    # Copyable CLI snippets for Linux, macOS, PowerShell, CMD, Python, Node
-│   │   └── IdenticonView.tsx    # Visual hash fingerprint renderer
-│   └── utils/
-│       └── hashUtils.ts         # Text hashing, file hashing worker control, Hamming distance calculator
+│   ├── components/              # One file per tab, plus shared parts
+│   │   ├── HasherIntro.tsx, HashFlowAnimation.tsx     # Beginner guide
+│   │   ├── FileHasher.tsx, IdenticonView.tsx          # File hasher and expected hash check
+│   │   ├── TamperSandbox.tsx                          # Avalanche effect
+│   │   ├── BatchVerifier.tsx                          # Manifest verification
+│   │   ├── AlgorithmComparison.tsx, CollisionDemo.tsx # Comparison matrix and collisions
+│   │   ├── TerminalGuide.tsx                          # CLI snippets
+│   │   ├── EncryptionSandbox.tsx                      # AES-256-GCM demo
+│   │   ├── FileInspector.tsx                          # File type and hex view
+│   │   ├── SignatureDemo.tsx, SignaturePanel.tsx, AttackTable.tsx  # HMAC and signatures
+│   │   ├── CustodyLog.tsx                             # Chain of custody
+│   │   └── Challenge.tsx                              # Find the manipulated file
+│   └── utils/                   # Logic without UI, with tests next to each module
 ```
 
 ---
@@ -119,7 +122,7 @@ chmod +x scripts/verify_integrity.sh
 - **Chunked Hashing**: Files are read in 2 MB chunks inside a Web Worker (`hash-wasm`), so a file is never loaded whole and the page stays responsive.
 - **File Size Limit**: Up to **200 MB** per file. Larger files are not blocked, but are outside the supported and tested range.
 - **Evidence Handling**: A file must not change while it is being hashed. For forensic work, access the original read-only (for example through a write blocker), hash it at acquisition, and confirm the working copy has the same hash before analysing it. Only Chromium has been tested.
-- **Web Crypto API**: Used for typed-text hashing (SHA family) and the AES-256-GCM encryption demo.
+- **Web Crypto API**: Used for typed-text hashing (SHA family), the AES-256-GCM encryption demo, and HMAC and RSA-PSS signatures.
 
 ---
 
