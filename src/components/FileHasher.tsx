@@ -91,7 +91,7 @@ export const FileHasher: React.FC = () => {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       {/* Upload Zone & Quick Sample */}
       <div className="glass-panel" style={{ padding: '24px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
           <div>
             <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'white' }}>File Checksum Calculator</h2>
             <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>
@@ -127,7 +127,7 @@ export const FileHasher: React.FC = () => {
             }}
           />
           <Upload size={40} color="var(--accent-cyan)" style={{ margin: '0 auto 12px auto' }} />
-          <p style={{ fontWeight: 600, fontSize: '1rem', color: 'white', marginBottom: '4px' }}>
+          <p style={{ fontWeight: 600, fontSize: '1rem', color: 'white', marginBottom: '4px', overflowWrap: 'anywhere' }}>
             {file ? file.name : 'Drag and drop a file here, or click to browse'}
           </p>
           <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
@@ -183,6 +183,7 @@ export const FileHasher: React.FC = () => {
                 onChange={(e) => setExpectedHash(e.target.value)}
                 style={{
                   flex: 1,
+                  minWidth: 0,
                   padding: '10px 14px',
                   borderRadius: '8px',
                   background: '#090d16',
@@ -277,8 +278,8 @@ export const FileHasher: React.FC = () => {
                 {/* Visual Fingerprint Identicon */}
                 <IdenticonView hash={item.val} size={48} />
 
-                <div style={{ flex: 1, minWidth: '250px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                <div style={{ flex: 1, minWidth: 'min(100%, 250px)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '4px' }}>
                     <span style={{ fontWeight: 600, fontSize: '0.875rem', color: 'white' }}>{item.label}</span>
                     {item.rec && <span className="badge badge-info">Standard</span>}
                     {expectedHash.trim().toLowerCase() === item.val.toLowerCase() && (
