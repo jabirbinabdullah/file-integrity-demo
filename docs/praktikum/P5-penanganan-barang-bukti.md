@@ -17,7 +17,7 @@ Setelah praktikum, mahasiswa dapat:
 - Untuk menyunting laporan, pakai editor teks yang tidak merapikan format secara otomatis. Simpan sebagai UTF-8 tanpa BOM dengan akhir baris LF.
 
 ## Perhatian
-- **Jangan memuat ulang halaman.** Catatan dan kunci hilang. Jika A dan B memakai satu komputer, gunakan dua tab atau jendela browser terpisah.
+- **Jangan memuat ulang halaman.** Catatan dan kunci hilang. Setelah selesai di komputer bersama, klik **Forget keys**. Jika A dan B memakai satu komputer, gunakan dua tab atau jendela browser terpisah.
 - **Jangan pindah tab di dalam aplikasi** sebelum selesai satu langkah. Isian, kunci publik yang ditempel, *fingerprint* yang diisi, dan tanda tangan yang belum diunduh akan hilang.
 - **Import report** hanya menerima tata letak persis seperti yang ditulis aplikasi. BOM, akhir baris CRLF, atau spasi yang berubah membuat laporan ditolak.
 - Jika jam komputer A dan B berbeda, bisa muncul peringatan bahwa waktu entri lebih lambat daripada waktu sekarang. Catat bila terjadi.
@@ -51,7 +51,7 @@ A membacakan *fingerprint* kepada B secara langsung, bukan lewat pesan yang memb
 5. Muat ulang bahan pemeriksaan dari A: tempel `A-public.pem`, isi *fingerprint* A, **Load signature file** (`A-signature.sig`), lalu **Verify signature**. Catat hasilnya.
 
 ## Bagian 5: B menandatangani laporan palsu
-1. B berperan sebagai penyerang. Dengan laporan palsu dari Bagian 4 masih terbuka, klik **Generate key pair**, tunggu **DONE**, lalu **Sign file**.
+1. B berperan sebagai penyerang. Dengan laporan palsu dari Bagian 4 masih terbuka, klik **Generate key pair** (klik **OK** jika diminta konfirmasi), tunggu **DONE**, lalu **Sign file**.
 2. Klik **Download signature** dan **Download my public key**. Simpan di folder `palsu` sebagai `B-signature.sig` dan `B-public.pem`.
 3. B memberikan laporan palsu, `B-signature.sig`, dan `B-public.pem` kepada A.
 4. A berperan sebagai pemeriksa: **Import report** laporan palsu (klik **OK**). Kotak kunci publik masih berisi kunci A sendiri, jadi **ganti** dengan isi `B-public.pem`. Klik **Load signature file** (`B-signature.sig`).

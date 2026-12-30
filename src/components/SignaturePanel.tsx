@@ -9,6 +9,10 @@ const MAX_SIG_FILE = 16 * 1024;
 
 // Kept outside the component so switching tabs does not lose the keys. A reload does.
 let sessionKeys: { pair: CryptoKeyPair; pem: string } | null = null;
+// Raised by every generate and forget, so a key pair still being made cannot undo a later choice.
+let keyRequest = 0;
+
+const KEEP_PUBLIC = 'Signatures made with it can only be checked with its public key, so download that first if you still need it.';
 
 type Kind = 'valid' | 'invalid' | 'unchecked' | 'failed' | 'done';
 const BADGE = { valid: 'badge-success', invalid: 'badge-danger', unchecked: 'badge-warning', failed: 'badge-warning', done: 'badge-info' } as const;
@@ -79,15 +83,31 @@ export const SignaturePanel: React.FC<Props> = ({ file, tooLarge, source = 'the 
     if (current === latestRun.current) setOutcome({ ...result, file });
   };
 
-  const generate = () =>
-    run('failed', async () => {
+  const generate = () => {
+    if (sessionKeys && !window.confirm(`Replace your key pair? ${KEEP_PUBLIC}`)) return;
+    const request = ++keyRequest;
+    return run('failed', async () => {
       const pair = await generateSigningKeys();
-      sessionKeys = { pair, pem: await exportPublicKey(pair.publicKey) };
+      const pem = await exportPublicKey(pair.publicKey);
+      if (request !== keyRequest) return { kind: 'done', text: 'Key pair discarded: the keys were changed in the meantime.' };
+      sessionKeys = { pair, pem };
       setKeys(sessionKeys);
       setPem(sessionKeys.pem);
       setSignature(null);
       return { kind: 'done', text: 'New key pair. The private key cannot be exported and is lost when the page is reloaded.' };
     });
+  };
+
+  const forget = () => {
+    if (!window.confirm(`Remove your key pair from this page? ${KEEP_PUBLIC}`)) return;
+    keyRequest++;
+    changed();
+    // Someone else's pasted public key and a loaded signature are not yours to remove.
+    if (pem === keys?.pem) setPem('');
+    if (signature?.signedFile) setSignature(null);
+    sessionKeys = null;
+    setKeys(null);
+  };
 
   const sign = () =>
     run('failed', async () => {
@@ -183,6 +203,9 @@ export const SignaturePanel: React.FC<Props> = ({ file, tooLarge, source = 'the 
           onClick={() => download('signature.sig', signature!.bytes, 'application/octet-stream')}
         >
           Download signature
+        </button>
+        <button className="btn btn-secondary" disabled={busy || !keys} onClick={forget}>
+          Forget keys
         </button>
       </div>
 
