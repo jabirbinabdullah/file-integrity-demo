@@ -17,7 +17,7 @@ Setelah praktikum, mahasiswa dapat:
 - Untuk menyunting laporan, pakai editor teks yang tidak merapikan format secara otomatis. Simpan sebagai UTF-8 tanpa BOM dengan akhir baris LF.
 
 ## Perhatian
-- **Jangan memuat ulang halaman.** Catatan dan kunci hilang. Setelah selesai di komputer bersama, klik **Forget keys**. Jika A dan B memakai satu komputer, gunakan dua tab atau jendela browser terpisah.
+- **Jangan memuat ulang halaman.** Catatan dan kunci hilang. Setelah selesai di komputer bersama dan semua unduhan tersimpan, tutup atau muat ulang **setiap** tab aplikasi. Jika A dan B memakai satu komputer, gunakan dua tab atau jendela browser terpisah.
 - **Jangan pindah tab di dalam aplikasi** sebelum selesai satu langkah. Isian, kunci publik yang ditempel, *fingerprint* yang diisi, dan tanda tangan yang belum diunduh akan hilang.
 - **Import report** hanya menerima tata letak persis seperti yang ditulis aplikasi. BOM, akhir baris CRLF, atau spasi yang berubah membuat laporan ditolak.
 - Jika jam komputer A dan B berbeda, bisa muncul peringatan bahwa waktu entri lebih lambat daripada waktu sekarang. Catat bila terjadi.

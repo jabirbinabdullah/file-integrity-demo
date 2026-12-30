@@ -9,7 +9,7 @@ const MAX_SIG_FILE = 16 * 1024;
 
 // Kept outside the component so switching tabs does not lose the keys. A reload does.
 let sessionKeys: { pair: CryptoKeyPair; pem: string } | null = null;
-// Raised by every generate and forget, so a key pair still being made cannot undo a later choice.
+// Raised by every generate, forget and panel removal, so a key pair still being made cannot appear unseen.
 let keyRequest = 0;
 
 const KEEP_PUBLIC = 'Signatures made with it can only be checked with its public key, so download that first if you still need it.';
@@ -47,6 +47,14 @@ export const SignaturePanel: React.FC<Props> = ({ file, tooLarge, source = 'the 
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const sigInput = useRef<HTMLInputElement>(null);
   const latestRun = useRef(0);
+
+  // A key pair finished after leaving the tab would be stored but not shown by the next panel.
+  useEffect(
+    () => () => {
+      keyRequest++;
+    },
+    []
+  );
 
   // Fingerprint of whatever public key is in the box.
   useEffect(() => {
